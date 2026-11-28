@@ -1,0 +1,243 @@
+/* Tema oscuro del sitio público.
+ *
+ * El sitio nació claro: cuerpo blanco, texto `#152943`, tarjetas blancas con borde
+ * fino. Esta hoja lo invierte, para que la escena de fondo se vea en toda la página
+ * y no solo en las bandas que ya eran azules.
+ *
+ * Va la última y en un archivo aparte por una razón medida: de los colores del sitio
+ * público, 486 son hex literales y 409 vienen de variables (contado el 28 nov 2026).
+ * Redefinir tokens hace la mitad del trabajo; la otra mitad son anulaciones dirigidas,
+ * y tenerlas juntas al final permite leerlas de un tirón. Quitar su `<link>` devuelve
+ * el sitio claro, entero y sin tocar nada más.
+ *
+ * El criterio de terminado no es mirarlo: es `scripts/auditar_contraste.js` a cero.
+ *
+ * Alcance: solo `.corporate-body`. El CRM (`workspace-body`) y la página de chat
+ * (`chat-page-body`) tienen su propio tratamiento y no se tocan.
+ *
+ * Y tampoco las dos páginas hondas. El montaje Tesla tiene su propio sistema de
+ * diseño —`panel-mount.css`, tokens `--pm-*`, su escena atada al scroll— y las
+ * certificaciones viven en tablas con su propia hoja. Teñirlas no sería aplicar un
+ * tema: sería rediseñar dos trabajos deliberados, y son documentos de referencia, no
+ * páginas de venta. Al intentarlo salieron 275 y 38 fallos de contraste
+ * respectivamente, cada uno pidiendo decisiones propias. Se quedan claras, que es
+ * como se leen mejor, y se excluyen con `:has()` sobre un elemento suyo.
+ *
+ * Lo que no se invierte: el naranja y el ámbar de marca. Sobre oscuro ya funcionan y
+ * son lo único que señala dónde se actúa.
+ *
+ * Lo que no tiene arreglo: el formulario de contacto es un iframe de Google, de otro
+ * origen. Ningún CSS de aquí lo alcanza y se queda blanco. Se le da un marco propio
+ * para que se lea como una pieza y no como un agujero sin pintar.
+ */
+
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) {
+  /* `--corp-navy`, `--ui-navy` y `--sc-navy` NO se tocan: el sitio los usa como
+     fondo **y** como color de texto. Redefinirlos a oscuro arregla los fondos y deja
+     invisible el texto: 39 elementos quedaron en negro sobre negro al intentarlo. */
+  --corp-line: #24375f;
+  --corp-muted: #a8b4cd;
+  --corp-paper: #07122a;
+  --sc-ink: #f4f6fb;
+  --sc-line: #24375f;
+  --sc-muted: #a8b4cd;
+  --paper: #07122a;
+  --ink: #f4f6fb;
+  --line: #24375f;
+  --muted: #a8b4cd;
+  background: #07122a;
+  color: #f4f6fb;
+}
+
+/* ---- Superficies ----
+   La lista sale de recorrer las hojas buscando fondos claros, no de ir mirando la
+   página: son unas setenta y a ojo se escapa la mitad. Dos niveles: el fondo de
+   sección y, un tono por encima, las piezas que deben despegarse de él. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(
+  .corp-page-heading, .corp-company, .corp-locations-map, .corp-directory-list,
+  .corp-consumption, .team-solution-copy, .corp-page-next,
+  .sc, .sc-home, .sc-macro, .sc-why, .sc-eng, .sc-jr, .sc-maker-sheet, .sc-stage
+) { background-color: #07122a; }
+
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(
+  .sc-why-card, .corp-system-step, .corp-partner-list li, .corp-projects-list li,
+  .team-contact-card, .team-solution-card, .corp-contact-options > div,
+  .corp-topic-selector .intent-option, .corp-directory-item, .sc-jr-more,
+  .sc-app-notice, .team-solution-media
+) {
+  background-color: #0e1d3a;
+  border-color: #24375f;
+}
+
+/* Los degradados claros. Una anulación de `background-color` no los tapa: siguen
+   siendo una imagen pintada encima. Hay que apagarla. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(
+  .corp-system-step, .corp-page-heading, .corp-locations-map, .corp-principles,
+  .corp-company, .corp-system, .team-hero, .team-contact-card
+) {
+  background-image: none;
+}
+
+/* Las piezas pequeñas que eran chips claros: insignias, números, marcas y nodos. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(
+  .corp-index, .intent-number, .ui-list-check, .sc-why-icon, .sc-jr-node, .ui-psy-arrow
+) {
+  background-color: #17294b;
+  color: #ffd79a;
+  border-color: #2d4473;
+}
+
+/* ---- Texto ----
+   El azul tinta del sitio claro no se lee sobre noche. Par claro/apagado, el mismo
+   del hero, para que todo el sitio hable con los mismos dos grises. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(h1, h2, h3, h4, dt, strong, b, .corp-lead) { color: #f4f6fb; }
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(p, li, dd, figcaption, .corp-prose, blockquote) { color: #cbd5e8; }
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(small, .field-help, .panel-footnote, .corp-note, .corp-breadcrumb, .corp-detail) { color: #a8b4cd; }
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .corp-eyebrow { color: #ffb547; }
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) .corp-index { color: #ffd79a; }
+
+/* Enlaces: el azul de marca pierde contraste sobre noche. Se aclara sin dejar de ser
+   azul. Los de acción ya son naranjas y se quedan como están. */
+/* Cada `:not()` suma la especificidad de su argumento, así que esta regla pesa más
+   que las puntuales de abajo y se las comía. Los que tienen fondo propio —botones y
+   lo que vive dentro del marco claro del formulario— se excluyen aquí, no después. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main a:not(.button):not([class*="action"]):not(.corp-directory-item):not(.solar-hero-action):not(.tx-cta):not(.google-form-access a):not(.google-form-card a) {
+  color: #a9c6ff;
+}
+
+/* ---- Líneas ---- */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(hr, .corp-separator) { border-color: #24375f; background-color: #24375f; }
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(section, article, aside, li, details, summary, nav) { border-color: #24375f; }
+
+/* ---- Campos ----
+   Un campo blanco sobre noche es un agujero, y además invita a escribir donde no
+   toca. Fondo propio y borde que se ve. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(input, select, textarea) {
+  background-color: #0e1d3a;
+  border-color: #2d4473;
+  color: #f4f6fb;
+}
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(input, select, textarea)::placeholder { color: #8e9cb8; }
+
+/* ---- El formulario de Google ----
+   No se puede teñir. Se le pone su propio marco claro, con aire alrededor, para que
+   parezca una tarjeta puesta a propósito. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) .corp-form-section .google-form-card {
+  background-color: #f4f6fb;
+  border: 1px solid #2d4473;
+  border-radius: 16px;
+  padding: 12px;
+}
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .google-form-card :is(h2, h3, p, li, small) { color: #152943; }
+
+/* ---- La escena asoma ----
+   Con el sitio ya oscuro, estas secciones pueden ser translúcidas sin que su texto se
+   pierda: debajo hay noche, no blanco. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(.sc-why, .sc, .sc-home, .sc-macro, .corp-company, .corp-directory-list) {
+  background-color: #07122ad9;
+}
+
+@media (forced-colors: active) {
+  body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(h1, h2, h3, p, li, a, dt, dd) { color: CanvasText; }
+  body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) :is(input, select, textarea) { background-color: Field; color: FieldText; }
+}
+
+/* ---- Ronda 3: lo que el auditor siguió marcando ----
+   Cada bloque sale de una ejecución de `scripts/auditar_contraste.js`, no de mirar
+   la página. La clase del cuerpo va repetida para ganar a reglas como
+   `.corporate-body .sc-why-card h3`, que son más específicas que una lista `:is`. */
+
+/* Superficies claras que quedaban. Las listas y los chips tenían fondo propio. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(
+  .corp-locations-list li, .corp-checklist li, .corp-chip-list li, .corp-preparation,
+  .intent-option, .ui-list-check, .sc-jr-node, .sc-app, .sc-app-tab, .sc-home-media,
+  .es-thumb, .corp-index, .corp-text-link
+) {
+  background-color: #0e1d3a;
+  border-color: #24375f;
+}
+
+/* El degradado del encabezado de capítulo resistió: su regla es más específica. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.corp-page-heading, .team-hero, .corp-system-step) {
+  background-image: none;
+  background-color: #07122a;
+}
+
+/* El azul de marca `#1b55c4` no llega a 4,5:1 sobre noche. Se aclara manteniéndolo
+   azul, y vale para cualquier elemento, no solo para los enlaces: la mitad de estas
+   señales son `span` y `button`. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(
+  .sc-jr-cue, .sc-why-more, .team-solution-action, .corp-text-link, .sc-jr-toggle,
+  .corp-form-help, .sc-app-tab
+) {
+  color: #a9c6ff;
+}
+
+/* Grises de apoyo que seguían siendo los del tema claro. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.team-contact-list span, .corp-detail, .corp-chip-list li) {
+  color: #a8b4cd;
+}
+
+/* El botón naranja conserva su texto oscuro: ahí el contraste lo da el naranja. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.solar-hero-action, .button.primary, .ui-action-primary) {
+  color: #03060d;
+}
+
+/* ---- Ronda 4: los botones y dos superficies tercas ----
+   Lección de esta ronda: el color del texto de un botón depende de **su propio
+   fondo**, no del tema. Teñir todos los enlaces de azul claro dejó texto azul sobre
+   naranja, y la regla del botón naranja dejó texto oscuro sobre un botón azul. */
+
+/* Opciones de intención: su regla lleva tres clases y ganaba a la mía. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .corp-topic-selector .intent-option {
+  background-color: #0e1d3a;
+  border-color: #24375f;
+}
+
+/* Botones de acción azules: texto blanco. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.ui-action-primary, .corp-text-link.ui-action) {
+  color: #ffffff;
+}
+
+/* Botones de acción naranjas: texto oscuro, que ahí el contraste lo da el naranja. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.solar-hero-action, .tx-cta, .button.orange) {
+  color: #03060d;
+}
+
+/* La banda de coordinación seguía en su tinte claro. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.corp-chat-note, .corp-coordination, .ui-form-heading) {
+  background-color: #07122a;
+}
+
+/* Dentro del marco blanco del formulario de Google, los enlaces vuelven al azul
+   oscuro: ahí el fondo es claro a propósito y no se puede cambiar. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .google-form-card :is(a, .google-form-access a) {
+  color: #164494;
+}
+
+/* ---- Ronda 5: los seis últimos ---- */
+
+/* Las dos columnas de contacto: su regla apunta a `:last-child` y ganaba. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .corp-contact-options > div,
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .corp-contact-options > div:last-child {
+  background-color: #0e1d3a;
+  border-color: #24375f;
+}
+
+/* El botón naranja de la sección Tesla: su regla propia es más específica todavía. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .tx-actions .tx-cta { color: #03060d; }
+
+/* El encabezado del formulario queda dentro del marco claro, así que su texto es
+   oscuro como el resto de esa tarjeta. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .booking-form .ui-form-heading {
+  background-color: #f4f6fb;
+  border-radius: 14px 14px 0 0;
+}
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .booking-form .ui-form-heading :is(h2, p) { color: #152943; }
+
+/* El texto de respaldo del iframe («Cargando formulario…») se ve sobre el blanco de
+   Google mientras carga, no sobre la página. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .google-form-embed { color: #152943; }
+
+/* El enlace al formulario vive sobre el marco claro: azul oscuro, como su tarjeta. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .ui-form-heading .google-form-access a { color: #164494; }

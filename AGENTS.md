@@ -89,6 +89,24 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   avance, que es nueva. Recortar con `overflow: clip`, nunca `hidden`: `hidden` crea un
   contenedor de scroll y `view()` pasa a medir contra una caja quieta, que congela la
   animación a mitad de recorrido. El texto solo se mueve, nunca se desvanece.
+- `frontend/css/public-dark.css`: el sitio público es oscuro. Va la **última** hoja del
+  shell: de sus colores, 486 son hex literales y 409 vienen de variables, así que
+  redefinir tokens hace la mitad y la otra mitad son anulaciones dirigidas. Quitar su
+  `<link>` devuelve el sitio claro, entero. Tres cosas aprendidas peleándolo:
+  `--corp-navy` y sus hermanos se usan como fondo **y** como color de texto, así que
+  redefinirlos deja 39 elementos en negro sobre negro; un `background-color` no tapa un
+  degradado, hay que apagar la `background-image`; y una regla con cuatro `:not()` pesa
+  más que las puntuales, porque cada `:not()` suma la especificidad de su argumento.
+  El color del texto de un botón lo manda **su propio fondo**, no el tema.
+  Quedan fuera a propósito el montaje Tesla y las certificaciones, que tienen sistema
+  de diseño propio y son documentos de referencia: se excluyen con `:has()`.
+  El formulario de contacto es un iframe de Google, de otro origen: **se queda blanco**
+  y se le pone marco para que parezca una tarjeta y no un agujero.
+- `scripts/auditar_contraste.js`: el criterio de terminado, no la vista. Se pega en la
+  consola y devuelve los textos que no llegan a 4,5:1 (3:1 si son grandes). Resuelve el
+  fondo subiendo por el árbol y **lee las paradas de los degradados**; lo que va sobre
+  foto o lienzo lo marca como no medible, porque ahí depende del píxel. Sin eso da
+  falsos positivos en masa: el 28 nov 2026 denunció 45 fallos y 44 eran suyos.
 - `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
   hoy las dos `.corp-principles` y el cierre `.corp-roof-cta`). Lo que se coloca abajo
   se mide contra la altura de mundo que ve la cámara, no en unidades fijas: ajustado a

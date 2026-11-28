@@ -49,7 +49,7 @@ STATIC_CSS = frozenset({
     "google-form", "ia", "panel-mount", "power-solar-identity", "public-header", "public-intents",
     "public-shell", "reigel-loader", "site-loader", "solar-theme", "styles", "system-showcase",
     "tesla-experience", "theme-switch", "uiverse-components",
-    "display-type", "scroll-cinema", "solar-hero", "scene-backdrop",
+    "display-type", "scroll-cinema", "solar-hero", "scene-backdrop", "public-dark",
 })
 STATIC_JS = frozenset({
     "chat", "corporate", "depth-3d", "energy-scene", "header-menu", "ia", "launcher-yield",
