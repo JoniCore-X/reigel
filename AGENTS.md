@@ -79,6 +79,15 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   avance, que es nueva. Recortar con `overflow: clip`, nunca `hidden`: `hidden` crea un
   contenedor de scroll y `view()` pasa a medir contra una caja quieta, que congela la
   animación a mitad de recorrido. El texto solo se mueve, nunca se desvanece.
+- `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
+  hoy las dos `.corp-principles`). Se pidió «vídeo de fondo con el scroll» y se resolvió
+  sin vídeo: seis fondos de vídeo serían 20–30 MB por visita frente a los 4,4 MB que
+  pesan hoy **todas** las imágenes del sitio, y esto cuesta los 687 KB de Three.js que
+  ya se bajan para el hero. Es un amanecer lento, distinto del hero a propósito:
+  repetir allí el arreglo de paneles sería quedarse sin ideas. Solo dibuja mientras la
+  banda se ve, suelta su contexto WebGL al irse y con movimiento reducido se queda en
+  un cuadro. Al añadir una escena nueva, elegir una banda que **no** tenga ya animación
+  —`soluciones` tiene cinco y `empresa` una—, o se pisan entre ellas.
 - `/` y `/ia`: conversación generativa; no reserva, no deriva a humanos, no
   registra bajas ni solicitudes de privacidad, y lo remite a `/chat` («Citas y
   equipo»). `/chat`: chat de coordinación con reserva, atención humana, baja y
@@ -127,7 +136,7 @@ node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 
 Los comodines cubren los archivos nuevos sin editar este bloque. El 27 de
 noviembre de 2026, tras fundir el sitio público en una página: 1190 pruebas de
-Python, 22 archivos JavaScript sin errores de sintaxis y 34 pruebas de Node en cuatro
+Python, 23 archivos JavaScript sin errores de sintaxis y 34 pruebas de Node en cuatro
 archivos
 (`frontend_chat`, `frontend_ia`, `frontend_learning`, `frontend_operations`).
 Pasar `tests` como carpeta a `node --test` falla: hay que expandir los archivos.

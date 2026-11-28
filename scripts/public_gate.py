@@ -49,12 +49,12 @@ STATIC_CSS = frozenset({
     "google-form", "ia", "panel-mount", "power-solar-identity", "public-header", "public-intents",
     "public-shell", "reigel-loader", "site-loader", "solar-theme", "styles", "system-showcase",
     "tesla-experience", "theme-switch", "uiverse-components",
-    "display-type", "scroll-cinema", "solar-hero",
+    "display-type", "scroll-cinema", "solar-hero", "scene-backdrop",
 })
 STATIC_JS = frozenset({
     "chat", "corporate", "depth-3d", "energy-scene", "header-menu", "ia", "launcher-yield",
     "panel-mount", "public-intents", "reigel-loader", "site-loader", "system-showcase",
-    "tesla-experience", "theme", "solar-hero-3d",
+    "tesla-experience", "theme", "solar-hero-3d", "scene-backdrop",
 })
 CONVERSATION = r"[0-9a-f]{32}"
 RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
