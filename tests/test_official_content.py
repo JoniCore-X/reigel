@@ -106,10 +106,14 @@ def test_discontinued_panel_brand_is_absent_from_every_public_and_private_surfac
 def test_solar_theme_follows_every_module_stylesheet(client, path):
     page = client.get(path).text
     sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)"', page)
-    # The solar theme follows every module sheet; only the theme switch and dark mode may follow it.
+    # The solar theme follows every module sheet; only theme sheets may follow it.
+    # `public-dark.css` is one: it goes last on purpose, because half the public site's
+    # colours are hex literals that no token redefinition reaches, so it needs the
+    # cascade's last word. Moving it earlier silently returns the site to light.
+    temas = {"/static/css/theme-switch.css", "/static/css/dark-mode.css",
+             "/static/css/public-dark.css"}
     position = next(i for i, sheet in enumerate(sheets) if sheet.startswith("/static/css/solar-theme.css"))
-    assert all(sheet.split("?")[0] in {"/static/css/theme-switch.css", "/static/css/dark-mode.css"}
-               for sheet in sheets[position + 1:]), sheets
+    assert all(sheet.split("?")[0] in temas for sheet in sheets[position + 1:]), sheets
     theme = client.get(sheets[position])
     assert theme.status_code == 200
     # Paleta pedida por el titular; los colores claros no se usan como color de texto.

@@ -81,12 +81,21 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   (`animation-timeline`), sin JavaScript: la política `script-src 'self'` no admite una
   biblioteca de animación de fuera. Es un **scrub** —cada propiedad atada a la posición
   del scroll, reversible— y no un disparador como las apariciones de `system-showcase.js`.
-  Medido el 26 nov 2026, casi todas las fotos grandes **ya** se movían (`.sc-r`,
-  `data-sc-scrub` en /empresa y /proceso, `.pm-seq-fig`, `.tx-hero-media`), y una
-  animación con `both` gana a una declaración normal en la cascada: superponer un
-  segundo efecto no suma, sustituye. Por eso el scrub se queda donde no pisa nada —la
-  foto de apertura, los rótulos de sección y el encabezado de página— y la barra de
-  avance, que es nueva. Recortar con `overflow: clip`, nunca `hidden`: `hidden` crea un
+  Define cuatro papeles por atributo: `plano` (escala y recorta), `fondo` (solo
+  traslada), `titular` y `velo`. Aquí decía, medido el 26 nov 2026, que casi todas las
+  fotos grandes ya se movían. El 28 nov 2026 se comprobó en la página fundida y era
+  falso: `data-cine` **no aparecía ni una vez** en el marcado —los cuatro papeles
+  escritos y desenchufados— y de 48 fotos grandes 31 estaban del todo quietas. Eso era
+  la página «estática», no una amplitud pequeña. Hoy `fondo` va en 12 elementos y
+  recorre entre 29 y 65 px.
+  Una animación con `both` gana a una declaración normal en la cascada: superponer un
+  segundo efecto no suma, sustituye. Por eso `fondo` va en `.team-solution-card` y nunca
+  en su foto, que tiene `scale(1.055)` al pasar el ratón, ni en `.tx-z-figure`, que ya
+  lleva `tx-r`. Y por eso `plano` sigue sin usarse: escala, y a 1440 px con DPR 1,75 el
+  `srcset` sirve cada foto grande a holgura 1,00; las dos que tienen holgura —el teléfono
+  (3,41) y los mapas (3,00)— son justo las que no admiten recorte, porque una es una
+  maqueta con marco y las otras son mapas. Fuera también `.tx-hero-media`: es un fondo
+  `absolute; inset: 0` y moverlo deja hueco en los bordes. Recortar con `overflow: clip`, nunca `hidden`: `hidden` crea un
   contenedor de scroll y `view()` pasa a medir contra una caja quieta, que congela la
   animación a mitad de recorrido. El texto solo se mueve, nunca se desvanece.
 - `frontend/css/public-dark.css`: el sitio público es oscuro. Va la **última** hoja del

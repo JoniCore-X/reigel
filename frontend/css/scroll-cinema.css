@@ -60,8 +60,8 @@
     }
 
     @keyframes cine-fondo {
-      from { transform: translate3d(0, -3.5%, 0); }
-      to { transform: translate3d(0, 3.5%, 0); }
+      from { transform: translate3d(0, -5%, 0); }
+      to { transform: translate3d(0, 5%, 0); }
     }
 
     /* ---- El titular entra montado sobre el scroll ----
@@ -108,25 +108,33 @@
     }
 
 
-    /* ---- Quién hace de qué, y por qué son tan pocos ----
-       Al repartir papeles salió un hecho incómodo: casi todas las fotos grandes del
-       sitio público **ya** se mueven con el scroll. `.sc-r` las desliza al entrar,
-       `data-sc-scrub` las escala por posición en /empresa y /proceso, `.pm-seq-fig`
-       tiene su escena completa en el montaje, y `.tx-hero-media` lleva su propio
-       paralaje. Y una animación con `both` gana a una declaración normal en la
-       cascada: poner un segundo efecto encima no se suma, sustituye. Habría
-       apagado en silencio movimientos que alguien decidió.
+    /* ---- Quién hace de qué, medido y no supuesto ----
+       Aquí decía que casi todas las fotos grandes ya se movían con el scroll, y que
+       por eso el scrub se quedaba en los rótulos. Se comprobó el 28 de noviembre de
+       2026 en la página fundida y era falso: de 48 fotos grandes, 31 estaban del todo
+       quietas —transform `none` antes y después de saltar media página—, `.tx-z-figure`
+       se había quedado congelada en `translateY(22px)` y el `scale(1.05)` de
+       `.sc-macro-figure` era una declaración fija, no una animación. Peor: `data-cine`
+       no aparecía **ni una vez** en el marcado, así que los cuatro papeles de este
+       archivo estaban escritos y desenchufados. Eso es lo que se veía como una página
+       estática, no una amplitud pequeña.
 
-       Así que el scrub va donde no pisa nada:
-       - La foto de apertura, que no tenía más que su borde.
-       - Los rótulos de sección y el encabezado de página, en las cinco páginas:
-         texto sin ninguna transformación propia. Solo se mueven, nunca se
-         desvanecen, así que lo peor que puede fallar son unos píxeles.
-       Lo demás se queda como está, a propósito. */
-    /* Aquí iba el empuje de cámara sobre la foto de apertura. Esa foto ya no está:
-       el hero de /captacion es ahora una escena 3D con su propio scrub en
-       `js/solar-hero-3d.js`, y dos efectos sobre lo mismo no se suman. El papel
-       `plano` sigue disponible por atributo para la próxima foto que lo pida. */
+       Lo que sí se sostiene de aquel comentario, y vale repetirlo: una animación con
+       `both` gana a una declaración normal en la cascada, así que un segundo efecto
+       sobre el mismo elemento no se suma, sustituye. Por eso `fondo` va en la tarjeta
+       y nunca en la foto de `.team-solution-media`, que tiene su propio `scale(1.055)`
+       al pasar el ratón, y nunca en `.tx-z-figure`, que ya lleva `tx-r`.
+
+       ---- Por qué `plano` sigue sin usarse ----
+       Porque escala, y escalar cuesta nitidez. Medido a 1440 px con DPR 1,75, el
+       `srcset` sirve cada foto grande justo a su tamaño de pantalla: `.sc-app-figure`,
+       `.sc-macro-figure`, `.sc-eng-figure` y `.tx-hero-media` llegan a holgura 1,00 o
+       menos. Escalarlas un 16 % se ve. Las dos que sí tienen holgura —el teléfono
+       (3,41) y los mapas (3,00)— son justo las que no se pueden recortar: una es una
+       maqueta con marco de 6 px y las otras son mapas, y recortar un mapa esconde los
+       nombres. Así que `plano` queda disponible por atributo para una foto futura que
+       traiga holgura, y todo el movimiento lo lleva `fondo`, que solo traslada: no
+       recorta, no magnifica y no cuesta un píxel de nitidez. */
 
     /* El encabezado de página y cada rótulo de sección entran montados sobre el
        scroll. `.corp-page-heading` envuelve un `.corp-container` con migas, antetítulo,
@@ -174,7 +182,7 @@
     }
 
     @keyframes cine-aparecer {
-      from { opacity: 0; transform: translate3d(0, 22px, 0); }
+      from { opacity: 0; transform: translate3d(0, 44px, 0); }
       to { opacity: 1; transform: none; }
     }
 
@@ -263,8 +271,8 @@
       to { transform: scale(1) translate3d(0, 0.6%, 0); }
     }
     @keyframes cine-fondo {
-      from { transform: translate3d(0, -1.6%, 0); }
-      to { transform: translate3d(0, 1.6%, 0); }
+      from { transform: translate3d(0, -2.5%, 0); }
+      to { transform: translate3d(0, 2.5%, 0); }
     }
     @keyframes cine-subir {
       from { transform: translate3d(0, 14px, 0); }
