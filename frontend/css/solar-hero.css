@@ -11,12 +11,16 @@
  * El naranja es luz, no relleno: ilumina el botón y el halo del sol, y no rellena
  * ninguna superficie grande. */
 
+/* El hero mide varias pantallas y la escena se queda fija dentro mientras se
+   recorren: eso es lo que convierte el scroll en una coreografía en vez de en un
+   gesto que se acaba en medio segundo. Tres pantallas y media, no más: esto es el
+   sitio de una empresa que vende, y quien venga a buscar el teléfono no debería
+   tener que atravesar una película. El encabezado es pegajoso, así que siempre hay
+   salida. */
 .corporate-body .solar-hero {
   position: relative;
-  display: grid;
-  align-items: center;
   width: 100%;
-  min-height: min(92svh, 880px);
+  min-height: 350svh;
   margin: 0;
   padding: 0;
   overflow: clip; /* nunca `hidden`: crearía un contenedor de scroll. */
@@ -32,6 +36,18 @@
   margin-inline: calc(50% - 50vw);
   width: 100vw;
   max-width: 100vw;
+}
+
+/* El escenario: lo único que se ve mientras se recorren las tres pantallas y media
+   de la sección. `svh` y no `vh` porque en el móvil la barra del navegador aparece y
+   desaparece, y con `vh` la escena da un salto cada vez. */
+.corporate-body .solar-hero-escena {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-items: center;
+  height: 100svh;
+  overflow: clip;
 }
 
 .corporate-body .hero3d-canvas {
@@ -54,9 +70,9 @@
  * desde la izquierda resuelve lo mismo que resolvería una caja oscura detrás del
  * texto, sin meter una tarjeta en una zona inmersiva, que es justo lo que no se
  * quiere. Es iluminación: oscurece el lado del que se lee y suelta el otro. */
-.corporate-body .solar-hero::before {
+.corporate-body .solar-hero-escena::before {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   inset: 0;
   background: linear-gradient(94deg, #03060de8 0%, #03060db0 34%, #03060d36 58%, transparent 76%);
   content: "";
@@ -64,14 +80,18 @@
 }
 
 @media (max-width: 760px) {
-  .corporate-body .solar-hero::before {
-    background: linear-gradient(176deg, #03060dd9 0%, #03060d8c 46%, #03060d26 78%, transparent 100%);
+  /* En vertical el arreglo encendido pasa por detrás del titular, y «energía» va en
+     el mismo ámbar que las celdas: sin un respaldo oscuro la palabra desaparece.
+     El velo se ancla a la banda donde vive el texto, no al borde superior. */
+  .corporate-body .solar-hero-escena::before {
+    background: linear-gradient(176deg, #03060dcc 0%, #03060db8 26%, #03060de6 42%,
+                                #03060de6 64%, #03060d8c 82%, #03060d33 100%);
   }
 }
 
 .corporate-body .solar-hero-copy {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: min(100% - 48px, 1180px);
   margin-inline: auto;
   padding: clamp(72px, 12vh, 140px) 0;
@@ -146,7 +166,9 @@
 }
 
 @media (max-width: 760px) {
-  .corporate-body .solar-hero { min-height: min(86svh, 680px); }
+  /* En el móvil el recorrido es más corto: dos pantallas y media en vez de tres y
+     media. Se desplaza con el pulgar y la paciencia es otra. */
+  .corporate-body .solar-hero { min-height: 250svh; }
   .corporate-body .solar-hero-copy { width: calc(100% - 32px); }
   .corporate-body .solar-hero h1 { max-width: 12ch; }
   .corporate-body .solar-hero-action { width: 100%; justify-content: center; }

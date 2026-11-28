@@ -67,6 +67,16 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `privacy.py`: solicitudes administrativas con revisión humana; no elimina registros.
 - `advisor_tools.py`: preparación autorizada y práctica comercial expresamente simulada.
 - `frontend/index.html` y `frontend/js/app.js`: espacio privado `/app`.
+- `frontend/js/solar-hero-3d.js` y `solar-hero.css`: el hero de /captacion mide 350svh
+  —250 en móvil— y dentro lleva `.solar-hero-escena`, que se queda fija mientras se
+  recorre. El scroll conduce cuatro etapas: celdas dispersas, montaje del arreglo,
+  amanecer con encendido en cadena, y retirada de cámara con el techo apareciendo.
+  Dos trampas ya pagadas: el avance se normaliza contra `alto − altura del escenario`,
+  porque el pegado termina una pantalla antes del final y la última etapa caía fuera
+  de vista; y el velo va en `.solar-hero-escena::before` con `z-index: 1`, no en la
+  sección, porque un `::before` se pinta **antes** que los hijos y el lienzo lo tapaba
+  —estuvo sin hacer nada desde que se escribió—. Sin ese velo, «energía» en ámbar
+  queda sobre las celdas encendidas en ámbar y desaparece.
 - `frontend/css/scroll-cinema.css`: la escena al scrollear del sitio público, en CSS puro
   (`animation-timeline`), sin JavaScript: la política `script-src 'self'` no admite una
   biblioteca de animación de fuera. Es un **scrub** —cada propiedad atada a la posición

@@ -28,6 +28,10 @@ if (seccion) arranca(seccion);
 
 function arranca(hero) {
   const lienzo = hero.querySelector('.hero3d-canvas');
+  // El escenario es lo que se ve; la sección entera es lo que se recorre. El lienzo
+  // se mide contra el primero: contra la segunda pediría tres pantallas y media de
+  // píxeles para enseñar una.
+  const escenario = hero.querySelector('.solar-hero-escena') || hero;
   if (!lienzo) return;
 
   const menosMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -138,6 +142,8 @@ function arranca(hero) {
     new THREE.BoxGeometry(7.1, 0.08, 3.9),
     new THREE.MeshStandardMaterial({ color: 0x132747, roughness: 0.92, metalness: 0.08 }),
   );
+  techo.material.transparent = true;
+  techo.material.opacity = 0;
   escena.add(techo);
 
   // ---- El arreglo de paneles.
@@ -170,13 +176,22 @@ function arranca(hero) {
       cara.position.y = 0.02;
       panel.add(cara);
 
-      panel.position.set(
+      const destino = new THREE.Vector3(
         (columna - (COLUMNAS - 1) / 2) * (ANCHO + HUECO),
         0,
         (fila - (FILAS - 1) / 2) * (ALTO + HUECO),
       );
+      // De dónde viene cada celda antes de montarse. El azar es fijo por celda, no
+      // por cuadro: si se recalculara al dibujar, el arreglo temblaría.
+      const disperso = new THREE.Vector3(
+        destino.x * 3.1 + (Math.random() - 0.5) * 7,
+        (Math.random() - 0.5) * 6.5,
+        destino.z * 3.1 + (Math.random() - 0.5) * 7 - 3,
+      );
+      const giro = new THREE.Euler((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 3.2, (Math.random() - 0.5) * 2.4);
+      panel.position.copy(disperso);
       arreglo.add(panel);
-      paneles.push({ grupo: panel, vidrio, columna, fila });
+      paneles.push({ grupo: panel, vidrio, columna, fila, destino, disperso, giro });
 
       // Rejilla: líneas finas sobre el vidrio. `LineSegments` en una sola malla por
       // panel es más barato que una caja por línea.
@@ -253,13 +268,18 @@ function arranca(hero) {
 
   function mideAvance() {
     const caja = hero.getBoundingClientRect();
-    const recorrido = Math.max(1, caja.height);
+    /* El recorrido útil no es la sección entera: el escenario deja de estar fijo
+       cuando al pie de la sección le queda justo una pantalla. Dividiendo por la
+       altura total, el último tramo —la retirada de cámara y la aparición del
+       techo— caía fuera de vista, igual que le pasó a la cadena de encendido el
+       26 de noviembre. Se descuenta la pantalla que ocupa el escenario. */
+    const recorrido = Math.max(1, caja.height - escenario.clientHeight);
     return Math.min(1, Math.max(0, -caja.top / recorrido));
   }
 
   function redimensiona() {
-    const ancho = hero.clientWidth;
-    const alto = hero.clientHeight;
+    const ancho = escenario.clientWidth;
+    const alto = escenario.clientHeight;
     if (!ancho || !alto) return;
     render.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     render.setSize(ancho, alto, false);
@@ -286,33 +306,48 @@ function arranca(hero) {
     const delta = Math.min(0.05, (ahora - ultimo) / 1000 || 0.016);
     ultimo = ahora;
 
-    /* `avance` llega a 1 cuando el hero ha salido del todo por arriba, y para
-       entonces ya no lo ve nadie: medido el 26 nov 2026, a mitad de recorrido solo
-       había una celda encendida y la cadena se completaba fuera de pantalla. El
-       0.55 mete toda la escena en el tramo en el que el hero aún se ve.
+    /* Desde el 28 nov 2026 el hero mide varias pantallas y la escena queda fija
+       mientras se recorren: hay sitio para una coreografía entera, como en la
+       referencia que pidió el titular. El 0.55 de antes comprimía todo porque la
+       sección medía una pantalla y la escena se completaba fuera de vista.
 
        Con movimiento reducido no hay recorrido: se dibuja el estado final una vez,
-       que es la escena encendida y quieta. */
-    const p = menosMovimiento.matches ? 1 : Math.min(1, avance / 0.55);
+       que es la escena montada, encendida y quieta. */
+    const p = menosMovimiento.matches ? 1 : avance;
+    // Cuatro etapas. `tramo` devuelve 0 a 1 dentro de cada una, suavizado en los
+    // extremos para que el paso de una a otra no se note como un tirón.
+    const tramo = (desde, hasta) => {
+      const t = Math.min(1, Math.max(0, (p - desde) / (hasta - desde)));
+      return t * t * (3 - 2 * t);
+    };
+    const montaje = tramo(0.06, 0.52);   // las celdas viajan y se alinean
+    const amanecer = tramo(0.44, 0.82);  // el sol sube y la cadena enciende
+    const retirada = tramo(0.78, 1);     // la cámara se aleja y aparece el techo
 
     // El sol sube desde el horizonte y se vuelve blanco cálido.
-    sol.position.y = -2.4 + p * 4.0;
-    const tono = new THREE.Color(COLORES.naranja).lerp(new THREE.Color(0xfff2d6), p);
+    sol.position.y = -2.4 + amanecer * 4.0;
+    const tono = new THREE.Color(COLORES.naranja).lerp(new THREE.Color(0xfff2d6), amanecer);
     luzSol.color.copy(tono);
-    luzSol.intensity = 1.1 + p * 1.5;
+    luzSol.intensity = 1.1 + amanecer * 1.5;
     luzSol.position.copy(sol.position).multiplyScalar(1.1);
-    halo.material.opacity = 0.55 + p * 0.4;
-    halo.scale.setScalar(7.5 + p * 2.6);
+    halo.material.opacity = 0.35 + amanecer * 0.6;
+    halo.scale.setScalar(7.5 + amanecer * 2.6);
 
-    // Las celdas se encienden en cadena.
-    paneles.forEach(panel => {
-      const brillo = brilloDeCelda(panel, p);
+    // El montaje y el encendido. Cada celda llega con un pequeño desfase según su
+    // sitio en el arreglo: todas a la vez parecería una pieza única cayendo.
+    paneles.forEach((panel, i) => {
+      const desfase = (i / Math.max(1, paneles.length - 1)) * 0.22;
+      const t = Math.min(1, Math.max(0, (montaje - desfase) / (1 - desfase)));
+      const suave = t * t * (3 - 2 * t);
+      panel.grupo.position.lerpVectors(panel.disperso, panel.destino, suave);
+      panel.grupo.rotation.set(panel.giro.x * (1 - suave), panel.giro.y * (1 - suave), panel.giro.z * (1 - suave));
+      const brillo = brilloDeCelda(panel, amanecer) * suave;
       // Tope en 0.9 y no en 1.25: a plena emisión la celda se vuelve un rectángulo
       // naranja liso y se pierde la rejilla, que es lo que la hace parecer un panel.
       panel.vidrio.emissiveIntensity = brillo * 0.9;
       panel.vidrio.emissive.setHex(COLORES.naranja).lerp(AMBAR, brillo);
     });
-    lineas.forEach(linea => { linea.opacity = 0.4 + p * 0.5; });
+    lineas.forEach(linea => { linea.opacity = (0.4 + amanecer * 0.5) * montaje; });
 
     // La corriente baja; aparece solo cuando ya hay algo encendido.
     if (corriente) {
@@ -323,7 +358,7 @@ function arranca(hero) {
         pos.setY(i, y);
       }
       pos.needsUpdate = true;
-      corriente.mat.opacity = Math.max(0, p - 0.22) * 0.9;
+      corriente.mat.opacity = Math.max(0, amanecer - 0.25) * 0.9;
     }
 
     // Reposo: el arreglo sigue al ratón ±6°, y el scroll hace el dolly y el giro.
@@ -332,17 +367,22 @@ function arranca(hero) {
       ratonY += (objetivoY - ratonY) * Math.min(1, delta * 4);
     }
     const SEIS_GRADOS = 0.1047;
-    conjunto.rotation.y = ratonX * SEIS_GRADOS + p * 0.35;
+    conjunto.rotation.y = ratonX * SEIS_GRADOS + montaje * 0.22 + retirada * 0.3;
     arreglo.rotation.x = INCLINACION + ratonY * SEIS_GRADOS * 0.5;
     techo.rotation.x = arreglo.rotation.x;
 
-    // 37° de picado: suficiente para ver las celdas, no tanto como para que el
-    // arreglo se aplane en un rectángulo.
+    /* El recorrido de cámara. Empieza lejos y bajo, mirando las celdas sueltas;
+       sube al picado que enseña la rejilla mientras se montan; y al final se retira
+       y se alza, que es cuando aparece el techo debajo y se entiende dónde está
+       todo. El picado nunca pasa de unos 40°: más y el arreglo se aplana en un
+       rectángulo sin relieve. */
     camara.position.set(
-      -0.4 + Math.sin(p * 0.35) * 1.8,
-      5.0 - p * 1.1,
-      6.4 - p * 1.1,
+      -0.4 + Math.sin(p * 0.9) * 2.2 - retirada * 0.8,
+      3.2 + montaje * 1.9 + retirada * 1.6,
+      9.2 - montaje * 2.9 + retirada * 3.4,
     );
+    techo.material.opacity = retirada * 0.85;
+    techo.position.y = 0.16 - (1 - retirada) * 1.2;
     camara.lookAt(MIRA);
 
     render.render(escena, camara);
