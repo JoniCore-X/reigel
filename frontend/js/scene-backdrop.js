@@ -101,6 +101,10 @@ function monta(banda) {
     return { geo, mat, paso };
   })();
 
+  // Mitad de la altura de mundo que ve la cámara en z=0. Todo lo que se coloca abajo
+  // se mide contra esto y no en unidades fijas: la misma escena sirve para una banda
+  // de 460 px y para una de 860 px sin que el horizonte se suba al texto.
+  let mitadAlto = 5;
   let avance = 0;
   let visible = false;
   let pedido = 0;
@@ -119,8 +123,9 @@ function monta(banda) {
     ultimo = ahora;
     const p = menosMovimiento.matches ? 0.5 : avance;
 
-    // El resplandor cruza el horizonte de izquierda a derecha y gana altura.
-    resplandor.position.set(-9 + p * 18, -5.2 + p * 1.9, 0);
+    // El resplandor cruza el horizonte de izquierda a derecha y gana algo de altura,
+    // siempre en el tercio inferior del encuadre.
+    resplandor.position.set(-9 + p * 18, -mitadAlto * 0.82 + p * mitadAlto * 0.3, 0);
     resplandor.material.opacity = 0.55 + Math.sin(p * Math.PI) * 0.45;
 
     if (!menosMovimiento.matches) {
@@ -150,6 +155,9 @@ function monta(banda) {
     render.setSize(ancho, alto, false);
     camara.aspect = ancho / alto;
     camara.updateProjectionMatrix();
+    mitadAlto = Math.tan((camara.fov * Math.PI / 180) / 2) * camara.position.z;
+    horizonte.position.y = -mitadAlto * 1.05;
+    resplandor.scale.set(mitadAlto * 3.4, mitadAlto * 1.9, 1);
     pide();
   }
 

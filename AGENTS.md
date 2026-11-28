@@ -80,7 +80,10 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   contenedor de scroll y `view()` pasa a medir contra una caja quieta, que congela la
   animación a mitad de recorrido. El texto solo se mueve, nunca se desvanece.
 - `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
-  hoy las dos `.corp-principles`). Se pidió «vídeo de fondo con el scroll» y se resolvió
+  hoy las dos `.corp-principles` y el cierre `.corp-roof-cta`). Lo que se coloca abajo
+  se mide contra la altura de mundo que ve la cámara, no en unidades fijas: ajustado a
+  la banda de 460 px, en el cierre de 860 px el resplandor subía hasta cruzar la lista
+  de pasos y dejaba una costura. Se pidió «vídeo de fondo con el scroll» y se resolvió
   sin vídeo: seis fondos de vídeo serían 20–30 MB por visita frente a los 4,4 MB que
   pesan hoy **todas** las imágenes del sitio, y esto cuesta los 687 KB de Three.js que
   ya se bajan para el hero. Es un amanecer lento, distinto del hero a propósito:

@@ -24,8 +24,13 @@
 .corporate-body [data-escena-fondo="activo"] .escena-fondo-canvas,
 .corporate-body [data-escena-fondo="quieto"] .escena-fondo-canvas { opacity: 1; }
 
-/* El contenido por encima del fondo, sin tocar su maquetación. */
-.corporate-body [data-escena-fondo] > .corp-container { position: relative; z-index: 1; }
+/* El contenido por encima del fondo, sin tocar su maquetación. Vale tanto si la
+   banda envuelve un contenedor como si ella misma lo es —el cierre de la página es
+   `section.corp-roof-cta.corp-container`, y ahí los hijos son el contenido. */
+.corporate-body [data-escena-fondo] > *:not(.escena-fondo-canvas) {
+  position: relative;
+  z-index: 1;
+}
 
 /* Un velo tenue bajo el texto: el resplandor cruza la banda y, sin esto, al pasar por
    detrás de una línea le roba contraste justo cuando se está leyendo. */
