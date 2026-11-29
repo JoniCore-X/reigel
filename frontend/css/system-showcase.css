@@ -1,16 +1,16 @@
 /* `overflow: clip` y no `hidden` en los contenedores de imagen que anima el scroll
-   (`.sc-storm-media`, `.sc-edge-frame`, `.sc-stage`): `hidden` los convierte en contenedores de
+   (`.sc-storm-media`, `.sc-stage`): `hidden` los convierte en contenedores de
    scroll, y entonces `view()` mide contra una caja que no se mueve y la animación de
    `scroll-cinema.css` se queda congelada a mitad. Recortan igual. */
 /* Imágenes de referencia repartidas por las páginas públicas.
    Todo cuelga de clases sc-* que solo existen en esos bloques añadidos:
-   .sc y .sc-storm (/captacion), .sc-maker y .sc-edge (dentro de la sección
+   .sc y .sc-storm (/captacion), .sc-maker (dentro de la sección
    Tesla de /captacion), .sc-home, .sc-split, .sc-macro y .sc-inset
    (/soluciones, /empresa, /proceso). Sin JS todo es visible: los estados ocultos solo existen bajo
    `scroll-cinema.css`, que ata la aparición de `[data-sc-reveal]` a la posición
    del scroll. */
 
-.corporate-body :is(.sc, .sc-maker, .sc-edge, .sc-split, .sc-inset, .sc-stage, .sc-home, .sc-storm, .sc-macro) {
+.corporate-body :is(.sc, .sc-maker, .sc-split, .sc-inset, .sc-stage, .sc-home, .sc-storm, .sc-macro) {
   --sc-navy: var(--sol-navy, #071d43);
   --sc-ink: #152943;
   --sc-muted: #506178;
@@ -111,13 +111,6 @@
 .corporate-body .sc-maker-sheet img { width: 100%; max-width: 395px; height: auto; }
 .corporate-body .sc-maker figcaption { margin-top: 8px; color: var(--tx-mute, #aebfd9); font-size: 12.5px; line-height: 1.45; }
 
-/* Borde de la placa, a lo ancho (1280 × 720 como máximo). */
-.corporate-body .sc-edge { padding-block: clamp(48px, 6vw, 88px) 0; }
-.corporate-body .sc-edge-frame { overflow: clip; background: #020a1b; }
-.corporate-body .sc-edge-frame img { width: 100%; max-width: 1280px; height: auto; }
-.corporate-body .sc-edge figcaption { margin-top: 12px; color: var(--tx-mute, #aebfd9); font-size: 12.5px; line-height: 1.5; }
-.corporate-body .sc-edge figcaption strong { margin-right: 10px; color: #fff; font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
-
 /* Foto con marcas junto a un texto breve (/soluciones). */
 .corporate-body .sc-split {
   display: grid;
@@ -206,7 +199,6 @@
   .corporate-body .sc-figure figcaption,
   .corporate-body .sc-split-figure figcaption,
   .corporate-body .sc-maker figcaption,
-  .corporate-body .sc-edge figcaption { margin-right: 56px; }
   /* Las imágenes pequeñas van en columna y terminan antes del acceso flotante. */
   .corporate-body .sc-inset { flex-direction: column; align-items: flex-start; gap: 22px; }
   .corporate-body .sc-inset-figure { max-width: calc(100% - 56px); }
@@ -214,7 +206,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .corporate-body :is(.sc, .sc-maker, .sc-edge, .sc-split, .sc-inset, .sc-home, .sc-storm, .sc-macro) * { transition: none !important; }
+  .corporate-body :is(.sc, .sc-maker, .sc-split, .sc-inset, .sc-home, .sc-storm, .sc-macro) * { transition: none !important; }
 }
 
 @media (forced-colors: active) {

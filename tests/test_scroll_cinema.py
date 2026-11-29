@@ -98,7 +98,9 @@ def test_los_marcos_que_anima_el_scroll_recortan_con_clip():
     """Un ancestro con `overflow: hidden` congela `view()` aunque la regla esté bien.
     Pasó con `.sc-stage`: el punto se quedaba a opacidad 0,38 dentro de la pantalla."""
     cuerpo = _sin_comentarios(MOSTRADOR.read_text(encoding="utf-8"))
-    for clase in ("sc-storm-media", "sc-edge-frame", "sc-stage"):
+    # `sc-edge-frame` salió el 29 nov 2026 con el bloque del borde: el acabado se
+    # cuenta ahora solo en `/soluciones`, con sus tres macros.
+    for clase in ("sc-storm-media", "sc-stage"):
         bloque = re.search(r"\.corporate-body \." + clase + r" \{([^}]*)\}", cuerpo)
         assert bloque, clase
         assert "overflow: hidden" not in bloque.group(1), clase

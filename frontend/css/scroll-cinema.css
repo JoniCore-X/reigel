@@ -208,19 +208,6 @@
       to { opacity: 1; }
     }
 
-    /* El acercamiento del borde: la foto entraba al 1.05 y se asentaba. */
-    .corporate-body [data-sc-reveal] .sc-edge-frame img {
-      animation: cine-asentar linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 55%;
-      will-change: transform;
-    }
-
-    @keyframes cine-asentar {
-      from { transform: scale(1.05); }
-      to { transform: none; }
-    }
-
     /* La foto de tormenta entraba al 1.04 con la misma transición de 1,8 s. Su
        contenedor y el del borde recortan con `clip` y no con `hidden`: el cambio está
        en `system-showcase.css`, que es donde se declaran, y en ese archivo queda
@@ -293,6 +280,6 @@
 @media print {
   .corporate-body :is([data-sc-reveal] .sc-r, [data-sc-reveal] .sc-dot,
                       [data-sc-reveal] .sc-marks) { opacity: 1 !important; transform: none !important; }
-  .corporate-body :is([data-sc-reveal] .sc-edge-frame img, .sc-storm-media img) { transform: none !important; }
+  .corporate-body .sc-storm-media img { transform: none !important; }
   .corporate-body .cine-progreso { display: none !important; }
 }

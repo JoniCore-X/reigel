@@ -7,11 +7,10 @@
   const homeImage = document.querySelector('.corp-home-photo img');
   const phoneImage = document.querySelector('.corp-energy-phone img');
   const hero = document.querySelector('.tx-hero');
-  const stage = document.querySelector('.tx-surface-stage');
   const diagram = document.querySelector('.tx-z-figure svg');
   const cards = [...document.querySelectorAll('.corp-directory-item')];
   const roofImage = document.querySelector('.corp-roof-photo img');
-  if (!homeImage && !phoneImage && !hero && !stage && !diagram && !cards.length && !roofImage) return;
+  if (!homeImage && !phoneImage && !hero && !diagram && !cards.length && !roofImage) return;
   if (!('IntersectionObserver' in window)) return;
 
   const root = document.documentElement;
@@ -274,33 +273,6 @@
     });
   }
 
-  function setupSurface() {
-    if (!stage) return;
-    const plane = stage.querySelector('.tx-frame');
-    const marks = stage.querySelector('.tx-marks');
-    if (!plane) return;
-    addActor({
-      watch: stage,
-      layers: [plane],
-      rest: 1,
-      measure(height) {
-        const box = stage.getBoundingClientRect();
-        return clamp((height * 0.95 - box.top) / (height * 0.45), 0, 1);
-      },
-      apply(actor) {
-        const away = 1 - actor.p;
-        const tilt = away * (wide.matches ? 10 : 6);
-        plane.style.transform = away < 0.001 ? '' : `perspective(1400px) rotateX(${tilt.toFixed(2)}deg) scale(${(1 - away * 0.05).toFixed(4)})`;
-        // Las etiquetas aparecen cuando la foto ya está frontal y siguen alineadas.
-        if (marks) marks.style.opacity = wide.matches ? clamp((actor.p - 0.82) / 0.18, 0, 1).toFixed(3) : '';
-      },
-      clear() {
-        plane.style.transform = '';
-        if (marks) marks.style.opacity = '';
-      },
-    });
-  }
-
   function setupZones() {
     if (!diagram) return;
     const slab = document.createElement('span');
@@ -380,7 +352,6 @@
   setupHome();
   setupPhone();
   setupHero();
-  setupSurface();
   setupZones();
   setupCards();
   setupRoof();

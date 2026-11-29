@@ -86,8 +86,8 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   fotos grandes ya se movían. El 28 nov 2026 se comprobó y era falso: `data-cine` **no
   aparecía ni una vez** en el marcado —los cuatro papeles escritos y desenchufados— y
   de 48 fotos grandes 31 estaban del todo quietas. Eso era la página «estática», no una
-  amplitud pequeña. Hoy `fondo` va en 12 elementos, repartidos entre el inicio y las
-  páginas de empresa, soluciones, proceso y equipo.
+  amplitud pequeña. Hoy `fondo` va en 11 elementos, repartidos entre el inicio y las
+  páginas de empresa, soluciones, proceso, equipo y contacto.
   Su amplitud es `--cine-amp` y no una constante, porque el límite es el hueco que el
   elemento tiene con su vecino de columna y ese hueco cambia con el ancho: a 1440 px
   diez de los doce no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
@@ -156,6 +156,14 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   Los pies de foto dicen «imagen de referencia» **una vez**, en la primera foto de la
   página, y esa fija la convención: el 29 nov 2026 eran 16 de 26 pies, nueve de ellos
   sin nada más que esa frase. Quitar un aviso no es lo mismo que dejar de repetirlo.
+  **El acabado negro se cuenta en un solo sitio**: `/soluciones`, en `.sc-macro`
+  —el borde, la esquina y la unión—. Lo decían tres bloques en unos 9 100 px: el de
+  `/captacion` (`.tx-surface` y `.sc-edge`) y el de `/empresa` (`#estetica-refinada`,
+  con una ficha que repetía los mismos tres datos que `.tx-specs` del inicio). Los dos
+  se quitaron el 29 nov 2026 y ahora enlazan allí. `/captacion` conserva Power Zones,
+  que es técnico y diferencial, y `/empresa` se queda con la ingeniería, que es lo que
+  promete su titular. Al borrar marcado, mirar qué CSS y JavaScript quedan huérfanos:
+  aquello dejó muertas 21 reglas y la función `setupSurface` de `depth-3d.js`.
   `/soluciones/certificaciones`: documentos de certificación del fabricante, transcritos
   con su referencia y enlazados a `energylibrary.tesla.com`. Solo equipos que Team Caguas
   instala, y cada norma dice también lo que **no** significa.
