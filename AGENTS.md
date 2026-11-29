@@ -83,10 +83,11 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   del scroll, reversible— y no un disparador como las apariciones de `system-showcase.js`.
   Define cuatro papeles por atributo: `plano` (escala y recorta), `fondo` (solo
   traslada), `titular` y `velo`. Aquí decía, medido el 26 nov 2026, que casi todas las
-  fotos grandes ya se movían. El 28 nov 2026 se comprobó en la página fundida y era
-  falso: `data-cine` **no aparecía ni una vez** en el marcado —los cuatro papeles
-  escritos y desenchufados— y de 48 fotos grandes 31 estaban del todo quietas. Eso era
-  la página «estática», no una amplitud pequeña. Hoy `fondo` va en 12 elementos.
+  fotos grandes ya se movían. El 28 nov 2026 se comprobó y era falso: `data-cine` **no
+  aparecía ni una vez** en el marcado —los cuatro papeles escritos y desenchufados— y
+  de 48 fotos grandes 31 estaban del todo quietas. Eso era la página «estática», no una
+  amplitud pequeña. Hoy `fondo` va en 12 elementos, repartidos entre el inicio y las
+  páginas de empresa, soluciones, proceso y equipo.
   Su amplitud es `--cine-amp` y no una constante, porque el límite es el hueco que el
   elemento tiene con su vecino de columna y ese hueco cambia con el ancho: a 1440 px
   diez de los doce no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
@@ -122,9 +123,9 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   foto o lienzo lo marca como no medible, porque ahí depende del píxel. Sin eso da
   falsos positivos en masa: el 28 nov 2026 denunció 45 fallos y 44 eran suyos.
 - `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
-  hoy la `.corp-principles` de `equipo` y el cierre `.corp-roof-cta`; la de
-  `empresa` se quitó el 29 nov 2026 con su sección, que repetía peor lo que
-  dice la de `equipo`). Lo que se coloca abajo
+  hoy la `.corp-principles` de `/equipo` y el cierre `.corp-roof-cta` de `/captacion`;
+  la de `empresa` se quitó el 29 nov 2026 con su sección, que repetía peor lo que dice
+  la de equipo). Lo que se coloca abajo
   se mide contra la altura de mundo que ve la cámara, no en unidades fijas: ajustado a
   la banda de 460 px, en el cierre de 860 px el resplandor subía hasta cruzar la lista
   de pasos y dejaba una costura. Se pidió «vídeo de fondo con el scroll» y se resolvió
@@ -138,13 +139,20 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `/` y `/ia`: conversación generativa; no reserva, no deriva a humanos, no
   registra bajas ni solicitudes de privacidad, y lo remite a `/chat` («Citas y
   equipo»). `/chat`: chat de coordinación con reserva, atención humana, baja y
-  privacidad. `/captacion`: **la única página del sitio público** desde el 27 de
-  noviembre de 2026. Empresa, soluciones, evaluación, equipo, preguntas y contacto son
-  capítulos suyos (`<div class="corp-chapter" id="...">`), y sus direcciones de antes
-  redirigen con 302 a su ancla —`MERGED_PAGES` en `seo.py` y en `scripts/public_gate.py`,
-  que tienen que coincidir o la demostración publicada da 404—. Un solo `h1`, el del
-  hero: los titulares de capítulo son `h2`. Conservar sus enlaces configurados; los
-  internos son anclas, no rutas, para que no recarguen la página entera.
+  privacidad. `/captacion` es el inicio, y empresa, soluciones, evaluación, equipo,
+  preguntas y contacto vuelven a tener dirección propia desde el 29 de noviembre de
+  2026: se fundieron el 27 y se separaron dos días después. `PUBLIC_PAGES` en `seo.py`
+  y en `scripts/public_gate.py` tienen que coincidir o la demostración publicada da 404.
+  El armazón es `landing.html`: lo que hay entre `corporate:content:start` y `:end` es
+  el inicio, y cualquier otra página inyecta `frontend/pages/<clave>.html` en ese hueco.
+  Un `h1` por página. El armazón lo comparten las nueve, así que **sus enlaces van a
+  rutas, nunca a anclas**: un `#equipo` en el pie funciona en una página y muere en las
+  otras ocho. Al mover contenido entre páginas, rehacer el mapa `id → página` y
+  reescribir las anclas que lo crucen: al separar aparecieron 78 enlaces muertos de
+  golpe, todos invisibles mientras todo vivía en una página.
+  La excepción `frame-src` del formulario de Google la lleva `/contacto` en `api.py`,
+  que es donde está el `iframe`: si el formulario se muda, se muda con él o queda
+  bloqueado.
   Los pies de foto dicen «imagen de referencia» **una vez**, en la primera foto de la
   página, y esa fija la convención: el 29 nov 2026 eran 16 de 26 pies, nueve de ellos
   sin nada más que esa frase. Quitar un aviso no es lo mismo que dejar de repetirlo.
@@ -184,11 +192,18 @@ Get-ChildItem frontend/js -Filter *.js | ForEach-Object { node --check $_.FullNa
 node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 ```
 
-Los comodines cubren los archivos nuevos sin editar este bloque. El 27 de
-noviembre de 2026, tras fundir el sitio público en una página: 1190 pruebas de
+Los comodines cubren los archivos nuevos sin editar este bloque. El 29 de
+noviembre de 2026, tras devolver las seis secciones a su dirección: 1192 pruebas de
 Python, 23 archivos JavaScript sin errores de sintaxis y 34 pruebas de Node en cuatro
 archivos
 (`frontend_chat`, `frontend_ia`, `frontend_learning`, `frontend_operations`).
+
+**Dos pruebas necesitan Ollama en marcha** y no lo dicen al fallar:
+`test_budget.py::test_the_draft_route_refuses_instead_of_drafting_without_its_rules`
+y `test_ia_attachments.py::test_expired_visitor_session_removes_its_documents`. Con el
+servicio caído fallan con un `assert` que no menciona el modelo, y parecen una
+regresión del cambio que tengas entre manos. Antes de investigar un fallo raro:
+`curl http://127.0.0.1:11434/api/tags`.
 Pasar `tests` como carpeta a `node --test` falla: hay que expandir los archivos.
 Una ejecución de Python deja un aviso de obsolescencia de `starlette.testclient`
 originado en FastAPI, no en este código.
