@@ -86,8 +86,13 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   fotos grandes ya se movían. El 28 nov 2026 se comprobó en la página fundida y era
   falso: `data-cine` **no aparecía ni una vez** en el marcado —los cuatro papeles
   escritos y desenchufados— y de 48 fotos grandes 31 estaban del todo quietas. Eso era
-  la página «estática», no una amplitud pequeña. Hoy `fondo` va en 12 elementos y
-  recorre entre 29 y 65 px.
+  la página «estática», no una amplitud pequeña. Hoy `fondo` va en 12 elementos.
+  Su amplitud es `--cine-amp` y no una constante, porque el límite es el hueco que el
+  elemento tiene con su vecino de columna y ese hueco cambia con el ancho: a 1440 px
+  diez de los doce no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
+  recorrido—, pero `.sc-eng-figure` baja a 11 px de hueco y en pantalla estrecha el
+  apretado es `.sc-app-figure`, con 1 px. Esos tres llevan `data-cine="fondo corto"`
+  (2,5 %); `~=` lee el atributo como lista, así que los papeles se suman.
   Una animación con `both` gana a una declaración normal en la cascada: superponer un
   segundo efecto no suma, sustituye. Por eso `fondo` va en `.team-solution-card` y nunca
   en su foto, que tiene `scale(1.055)` al pasar el ratón, ni en `.tx-z-figure`, que ya
@@ -117,7 +122,9 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   foto o lienzo lo marca como no medible, porque ahí depende del píxel. Sin eso da
   falsos positivos en masa: el 28 nov 2026 denunció 45 fallos y 44 eran suyos.
 - `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
-  hoy las dos `.corp-principles` y el cierre `.corp-roof-cta`). Lo que se coloca abajo
+  hoy la `.corp-principles` de `equipo` y el cierre `.corp-roof-cta`; la de
+  `empresa` se quitó el 29 nov 2026 con su sección, que repetía peor lo que
+  dice la de `equipo`). Lo que se coloca abajo
   se mide contra la altura de mundo que ve la cámara, no en unidades fijas: ajustado a
   la banda de 460 px, en el cierre de 860 px el resplandor subía hasta cruzar la lista
   de pasos y dejaba una costura. Se pidió «vídeo de fondo con el scroll» y se resolvió
@@ -138,6 +145,9 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   que tienen que coincidir o la demostración publicada da 404—. Un solo `h1`, el del
   hero: los titulares de capítulo son `h2`. Conservar sus enlaces configurados; los
   internos son anclas, no rutas, para que no recarguen la página entera.
+  Los pies de foto dicen «imagen de referencia» **una vez**, en la primera foto de la
+  página, y esa fija la convención: el 29 nov 2026 eran 16 de 26 pies, nueve de ellos
+  sin nada más que esa frase. Quitar un aviso no es lo mismo que dejar de repetirlo.
   `/soluciones/certificaciones`: documentos de certificación del fabricante, transcritos
   con su referencia y enlazados a `energylibrary.tesla.com`. Solo equipos que Team Caguas
   instala, y cada norma dice también lo que **no** significa.
