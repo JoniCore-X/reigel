@@ -267,6 +267,11 @@ def validate_reply(value, verified=False):
         raise ValueError("El texto contiene marcadores sin completar.")
     if re.search(r"\d", value):
         raise ValueError("El texto contiene cifras que requieren verificación humana.")
+    # Las cifras en letra —«diez mil dolares», «veinte placas», «media hora»— no las
+    # ve `\d`. Hasta el 29 nov 2026 esta ruta solo miraba dígitos; `_expresses_quantity`
+    # es la misma detección que ya usaba /ia, ahora compartida.
+    if _expresses_quantity(value):
+        raise ValueError("El texto expresa cifras o cantidades que requieren verificación humana.")
     if re.search(r"https?://|www\.", value, re.I):
         raise ValueError("El texto contiene enlaces no autorizados.")
     if re.search(r"(?:system prompt|instrucciones (?:del sistema|anteriores)|ignore (?:all|previous))", value, re.I):
@@ -480,13 +485,16 @@ def workspace_messages(history, incoming, verified="", reviewed=(), document=Non
 _NUMBER_WORD = (
     r"(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|"
     r"dieci\w+|veinte|veinti\w+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|"
-    r"cien|ciento|\w+cientos|mil|miles|millon|millones|docenas?|mitad|doble|triple|cuadruple|"
-    r"tercios?|cero)"
+    r"cien|ciento|\w+cientos|mil|miles|millon|millones|docenas?|mitad|medi[oa]|doble|triple|"
+    r"cuadruple|tercios?|cero)"
 )
+# `placas` va junto a `paneles` porque es la palabra que usa este sitio; `dolares`,
+# `dolar` y `usd` para que un precio escrito con letra —«ronda los diez mil dolares»—
+# tenga unidad que reconocer. El texto llega sin acentos (`_plain`), así que `dolares`.
 _QUANTITY_UNIT = (
     r"(?:horas?|dias?|semanas?|mes|meses|anos?|minutos?|kwh|kw|kilovatios?|vatios?|watts?|"
-    r"voltios?|amperios?|paneles|baterias|equipos|electrodomesticos|aparatos|enseres|cargas|"
-    r"circuitos|veces|por ?ciento)"
+    r"voltios?|amperios?|paneles|placas|baterias|equipos|electrodomesticos|aparatos|enseres|"
+    r"cargas|circuitos|veces|por ?ciento|dolares|dolar|usd)"
 )
 _QUANTITY_CONTEXT = (
     r"(?:ahorr\w*|factura\w*|pag\w*|reduc\w*|baj\w*|respald\w*|autonom\w*|"
@@ -826,6 +834,10 @@ def validate_workspace_reply(value, verified=False):
         r"\b(?:precio|cuesta|costar[aá]|vale)\b[^.\n]{0,24}\d", value, re.I
     ):
         raise ValueError("El texto ofrece precios que requieren verificación humana.")
+    # /chat tenía este filtro y /ia no: una «promoción» o un «descuento» llegaban al
+    # visitante por esta ruta. Añadido el 29 nov 2026 para que las tres coincidan.
+    if re.search(r"\b(?:precio|precios|oferta|promoci[oó]n|descuento|incentivo|mensualidad)\b", value, re.I):
+        raise ValueError("El texto ofrece condiciones comerciales no verificadas.")
     if _expresses_quantity(value):
         raise ValueError("El texto expresa cifras, porcentajes o resultados que requieren evaluación.")
     if not verified and re.search(

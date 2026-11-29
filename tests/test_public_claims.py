@@ -72,6 +72,43 @@ def test_drafts_may_still_offer_a_real_handoff():
     assert assistant.validate_draft(value) == value
 
 
+# Precios, ahorro, promesas y cifras escritas con LETRA. Hasta el 29 nov 2026
+# `validate_draft` (la única ruta que llega al cliente sin revisión en un canal) dejaba
+# pasar todo esto, y `validate_reply` no miraba números en palabras. Los tres validadores
+# tienen que rechazarlos por igual: es lo que AGENTS.md prohíbe prometer.
+PROHIBITED_FIGURES = (
+    "Vas a ahorrar en tu factura desde el primer mes.",
+    "Te puedo ofrecer un precio especial para ti.",
+    "El sistema ronda los diez mil dólares.",
+    "Tenemos una promoción de instalación gratis este mes.",
+    "Hay financiamiento a doce meses sin intereses.",
+    "Para una casa como la tuya hacen falta veinte placas.",
+    "La batería aguanta media hora.",
+    "Tu factura baja a la mitad.",
+)
+
+
+@pytest.mark.parametrize("value", PROHIBITED_FIGURES)
+def test_all_three_validators_reject_prices_savings_and_number_words(value):
+    with pytest.raises(RuntimeError):
+        assistant.validate_draft(value)
+    with pytest.raises(ValueError):
+        ai_chat.validate_reply(value, verified=True)
+    with pytest.raises(ValueError):
+        ai_chat.validate_workspace_reply(value, verified=True)
+
+
+@pytest.mark.parametrize("value", [
+    # Opción B, fiel al diseño: en un canal el equipo humano sí llama y coordina.
+    "Te llamo mañana para coordinar la visita.",
+    "Con gusto coordinamos una visita para verlo.",
+    "Un compañero del equipo te contacta para los próximos pasos.",
+    "Cuéntame qué te gustaría resolver en tu hogar.",
+])
+def test_drafts_keep_the_channel_call_and_handoff_door_open(value):
+    assert assistant.validate_draft(value) == value
+
+
 def test_portuguese_markers_do_not_hurt_common_spanish():
     for value in ("Con su factura y otra información, el equipo lo revisa.", "Cuéntame algo más sobre tu casa.",
                   "Sí, ahora mismo te explico.", "¿Tu techo es de cemento o de madera?"):

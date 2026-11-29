@@ -132,12 +132,27 @@ def validate_draft(value):
         raise RuntimeError('El borrador contiene marcadores sin completar; vuelve a generarlo o redacta uno manualmente.')
     if re.search(r'(?:\d|\$|%|https?://|www\.|(?:cita\s+(?:está|esta|queda|ha quedado)\s+(?:confirmada|reservada|agendada|cancelada))|(?:he|hemos)\s+(?:reservado|confirmado|agendado|cancelado|enviado)|garantiz\w*|oferta\s+exclusiva|últim[oa]s?\s+(?:cupos|horas)|financiamiento\s+aprobado)', value, re.I):
         raise RuntimeError('El borrador contiene cifras o afirmaciones que requieren verificación humana.')
-    from .ai_chat import claimed_action, coaches_installation, mixes_portuguese
+    from .ai_chat import (
+        claimed_action, coaches_installation, mixes_portuguese,
+        _expresses_quantity, _promises_benefit, _UNSAFE_DIY, _plain,
+    )
+    # Un borrador llega al cliente sin revisión en el modo ``ai`` de un canal, y hasta el
+    # 29 nov 2026 este validador era el más flojo de los tres: dejaba pasar lo que
+    # AGENTS.md prohíbe —precios, ahorro, promesas— y las cifras escritas con letra, que
+    # el otro par de validadores sí cazan. Se comparten aquí esas mismas comprobaciones.
+    # Lo que NO se añade, a propósito: `_TEAM_ACTIONS`. En un canal el equipo humano sí
+    # llama y coordina, así que `claimed_action(calls=False, handoff=False)` mantiene esa
+    # puerta abierta; la regla dura es no prometer precios, ahorro, garantías ni financiación.
+    if _expresses_quantity(value):
+        raise RuntimeError('El borrador expresa cifras o cantidades que requieren verificación humana.')
+    if _promises_benefit(value):
+        raise RuntimeError('El borrador promete ahorro o beneficios que requieren verificación humana.')
+    if re.search(r"\b(?:precio|precios|oferta|promoci[oó]n|descuento|incentivo|mensualidad)\b", value, re.I):
+        raise RuntimeError('El borrador ofrece condiciones comerciales no verificadas.')
+    if _UNSAFE_DIY.search(_plain(value)):
+        raise RuntimeError('El borrador indica manipular equipos o subir al techo.')
     if coaches_installation(value):
         raise RuntimeError('El borrador indica al cliente cómo colocar o instalar placas; ese trabajo lo hace el equipo de Power Solar.')
-    # A draft can reach a customer unreviewed in a channel's ``ai`` mode. Staff can
-    # really hand off or call there, so only claims of completed bookings, opt-outs
-    # and deletions are refused, plus Portuguese mixed into the text.
     problem = claimed_action(value, calls=False, handoff=False)
     if problem:
         raise RuntimeError('El borrador afirma una gestión que nadie realizó; revísalo antes de usarlo.')
