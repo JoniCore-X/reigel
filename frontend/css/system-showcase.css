@@ -277,7 +277,13 @@
 .corporate-body .sc-macro-text p { max-width: 34ch; margin: 12px 0 0; color: var(--sc-muted); }
 .corporate-body .sc-macro-steps { display: none; }
 
-.corporate-body .sc-macro-live .sc-macro-track { height: calc(325vh - var(--sc-top, 84px)); height: calc(325svh - var(--sc-top, 84px)); }
+/* 325svh eran tres pantallas y media de scroll para fundir tres fotos del borde de
+   una placa: el 22,8 % de `/soluciones` para 64 palabras, medido el 29 nov 2026. Es
+   un detalle decorativo, no el argumento de la página. Con 200svh el escenario pegado
+   se lleva una pantalla y quedan 100svh de recorrido para los tres pasos, unos 33 por
+   paso: sigue siendo un scrub reversible y no un disparador. Al bajarlo, comprobar que
+   los tres llegan a activarse —si el recorrido se queda corto, el motor se salta uno. */
+.corporate-body .sc-macro-live .sc-macro-track { height: calc(200vh - var(--sc-top, 84px)); height: calc(200svh - var(--sc-top, 84px)); }
 .corporate-body .sc-macro-live .sc-macro-stage {
   position: sticky;
   top: var(--sc-top, 84px);
@@ -327,6 +333,7 @@
   .corporate-body .sc-macro-live .sc-macro-figure { height: auto; flex: 0 0 auto; }
   .corporate-body .sc-macro-live .sc-macro-frame { height: min(46svh, 92vw); max-height: none; }
   .corporate-body .sc-macro-live .sc-macro-steps { margin-top: 0; }
+  .corporate-body .sc-macro-live .sc-macro-track { height: calc(170svh - var(--sc-top, 84px)); }
 }
 
 /* ---------- Aplicación del fabricante (/soluciones) ---------- */

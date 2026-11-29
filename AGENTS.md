@@ -157,7 +157,13 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   página, y esa fija la convención: el 29 nov 2026 eran 16 de 26 pies, nueve de ellos
   sin nada más que esa frase. Quitar un aviso no es lo mismo que dejar de repetirlo.
   **El acabado negro se cuenta en un solo sitio**: `/soluciones`, en `.sc-macro`
-  —el borde, la esquina y la unión—. Lo decían tres bloques en unos 9 100 px: el de
+  —el borde, la esquina y la unión—, con la entradilla «Negra de punta a punta»
+  fundida en su cabecera el 29 nov 2026: eran dos antetítulos acabados en «de cerca»
+  y la misma frase, uno pegado al otro. Su recorrido pasó de 325svh a 200svh (170 en
+  móvil): tres pantallas y media para fundir tres fotos eran el 22,8 % de la página
+  por 64 palabras. Al tocar ese número hay que comprobar que los tres pasos llegan a
+  activarse —`data-active` 0, 1 y 2—, porque si el recorrido se queda corto el motor
+  se salta uno. Lo decían tres bloques en unos 9 100 px: el de
   `/captacion` (`.tx-surface` y `.sc-edge`) y el de `/empresa` (`#estetica-refinada`,
   con una ficha que repetía los mismos tres datos que `.tx-specs` del inicio). Los dos
   se quitaron el 29 nov 2026 y ahora enlazan allí. `/captacion` conserva Power Zones,
