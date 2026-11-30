@@ -130,21 +130,6 @@
 }
 .corporate-body .tx-figure small { color: var(--tx-sun); font-size: .42em; font-weight: 560; letter-spacing: -.02em; }
 .corporate-body .tx-energy { display: block; width: min(320px, 70%); height: 2px; margin-top: 26px; background: var(--tx-sun); transform-origin: left center; }
-.corporate-body .tx-dot {
-  position: absolute;
-  top: var(--y);
-  left: var(--x);
-  display: grid;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  place-items: center;
-  border: 1px solid #fff;
-  color: #fff;
-  background: #071d43;
-  font-size: 12px;
-  font-weight: 700;
-}
 
 /* 3. Power Zones */
 .corporate-body .tx-zones-band { border-block: 1px solid var(--tx-line); background: var(--tx-bg-2); }
@@ -301,7 +286,6 @@
   .corporate-body .tx-specs li:nth-child(odd) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 20px 0; border-left: 0; }
   .corporate-body .tx-specs li + li { border-top: 1px solid var(--tx-line); }
   .corporate-body .tx-specs svg { grid-row: span 2; margin: 2px 0 0; }
-  .corporate-body .tx-dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

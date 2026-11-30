@@ -90,9 +90,9 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   páginas de empresa, soluciones, proceso, equipo y contacto.
   Su amplitud es `--cine-amp` y no una constante, porque el límite es el hueco que el
   elemento tiene con su vecino de columna y ese hueco cambia con el ancho: a 1440 px
-  diez de los doce no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
+  nueve de los once no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
   recorrido—, pero `.sc-eng-figure` baja a 11 px de hueco y en pantalla estrecha el
-  apretado es `.sc-app-figure`, con 1 px. Esos tres llevan `data-cine="fondo corto"`
+  apretado es `.sc-app-figure`, con 1 px. Esos dos llevan `data-cine="fondo corto"`
   (2,5 %); `~=` lee el atributo como lista, así que los papeles se suman.
   Una animación con `both` gana a una declaración normal en la cascada: superponer un
   segundo efecto no suma, sustituye. Por eso `fondo` va en `.team-solution-card` y nunca
@@ -206,10 +206,10 @@ Get-ChildItem frontend/js -Filter *.js | ForEach-Object { node --check $_.FullNa
 node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 ```
 
-Los comodines cubren los archivos nuevos sin editar este bloque. El 29 de
-noviembre de 2026, tras devolver las seis secciones a su dirección: 1192 pruebas de
-Python, 23 archivos JavaScript sin errores de sintaxis y 34 pruebas de Node en cuatro
-archivos
+Los comodines cubren los archivos nuevos sin editar este bloque. El 30 de
+noviembre de 2026, tras la baja/rechazo de llamada y la limpieza del rediseño: 1213
+pruebas de Python, 22 archivos JavaScript sin errores de sintaxis (uno menos tras
+quitar `public.js`) y 34 pruebas de Node en cuatro archivos
 (`frontend_chat`, `frontend_ia`, `frontend_learning`, `frontend_operations`).
 
 **Dos pruebas necesitan Ollama en marcha** y no lo dicen al fallar:

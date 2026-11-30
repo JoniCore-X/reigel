@@ -3543,3 +3543,116 @@ justo eso, incluida la ausencia de la palabra «desenergizar», que es jerga.
 algo está respaldado cuando no lo está. Se quitaron, la de la EIA se asignó a
 `pv_operation`, que explica justo eso, y ahora hay una prueba que impide que vuelva a
 pasar. Nueve fuentes, nueve usadas.
+
+## El sitio público, vivo y oscuro (28 de noviembre de 2026)
+
+Se dijo que la página «seguía estática». Era verdad y medible: `data-cine` —los cuatro
+papeles de `scroll-cinema.css`— **no aparecía ni una vez en el marcado**. El motor de
+escena estaba escrito y desenchufado, y de 48 fotos grandes 31 estaban del todo quietas.
+No era una amplitud pequeña; era la página sin conectar.
+
+- **Se enchufó el papel `fondo`** en 11 elementos repartidos entre el inicio y empresa,
+  soluciones, proceso, equipo y contacto. Es un *scrub* en CSS puro (`animation-timeline`),
+  sin JavaScript, porque `script-src 'self'` no admite una biblioteca de animación de
+  fuera. La amplitud es `--cine-amp`, no una constante: el límite es el hueco del elemento
+  con su vecino de columna, y ese hueco cambia con el ancho. Dos elementos apretados
+  (`.sc-eng-figure`, `.sc-app-figure`) llevan `fondo corto` (2,5 %).
+- **El sitio público pasó a oscuro**, medido contra la norma y no a ojo:
+  `public-dark.css` va la última hoja del shell. De sus colores, 486 son hex literales y
+  409 vienen de variables, así que redefinir tokens hace la mitad y la otra mitad son
+  anulaciones dirigidas. El criterio de terminado es `scripts/auditar_contraste.js`, que
+  lee las paradas de los degradados y marca como no medible lo que va sobre foto o lienzo.
+- **El hero de `/captacion` se queda fijo y cuenta algo mientras bajas**, y las bandas
+  oscuras tienen fondo vivo (`scene-backdrop.js`) **sin un archivo de vídeo**: seis
+  fondos de vídeo serían 20–30 MB por visita frente a los 4,4 MB que pesan hoy todas las
+  imágenes del sitio. Cuesta los 687 KB de Three.js que el hero ya baja.
+
+### Lo que no se hizo con vídeo
+
+Se pidió «intégrale vídeos para que se te haga más fácil». No se hizo: un vídeo de fondo
+habría multiplicado el peso por visita y la política de seguridad no admite reproductores
+de fuera. Se resolvió con lo que ya se bajaba.
+
+## Las seis secciones recuperan dirección propia (29 de noviembre de 2026)
+
+El 27 de noviembre se habían fundido empresa, soluciones, evaluación, equipo, preguntas y
+contacto en una sola página. Dos días después se separaron: cada una vuelve a tener ruta
+propia. El armazón es `landing.html`; cualquier otra página inyecta
+`frontend/pages/<clave>.html` entre `corporate:content:start` y `:end`.
+
+- **78 enlaces muertos aparecieron de golpe** al separar: anclas como `#equipo` que
+  funcionaban cuando todo vivía en una página y mueren en las otras ocho. El armazón lo
+  comparten las nueve, así que sus enlaces van a rutas, nunca a anclas. Se rehízo el mapa
+  `id → página` y se reescribieron las anclas que lo cruzaban. `PUBLIC_PAGES` en `seo.py`
+  y en `scripts/public_gate.py` tienen que coincidir o la demostración publicada da 404.
+- **El acabado negro se cuenta ahora en un solo sitio**: `/soluciones`, en `.sc-macro`.
+  Antes lo decían tres bloques en unos 9 100 px —el de `/captacion`, el de `/empresa` y
+  este—. Los dos primeros se quitaron y enlazan aquí. `/captacion` conserva Power Zones;
+  `/empresa` se queda con la ingeniería.
+- **`/soluciones` perdió tres pantallas y media de scroll sin perder contenido**: su
+  recorrido pasó de 325svh a 200svh (170 en móvil). Al tocar ese número hay que comprobar
+  que los tres pasos llegan a activarse (`data-active` 0, 1 y 2).
+- **«Imagen de referencia» se dice una vez por página**, en el primer pie, y esa fija la
+  convención. Eran 16 de 26 pies; nueve no decían más que esa frase.
+
+### Al borrar marcado, mirar qué queda huérfano
+
+La fusión y la separación dejaron muerta la función `setupSurface` de `depth-3d.js` y 21
+reglas CSS. Se quitaron.
+
+## Los tres validadores rechazan por igual (29 de noviembre de 2026)
+
+Los tres caminos del modelo —`validate_reply` (`/chat`), `validate_workspace_reply`
+(`/ia`) y `validate_draft` (borradores y modo `ai` de canales)— tenían listas de patrones
+a mano que habían divergido. Un precio que uno cazaba, otro lo dejaba pasar.
+
+- Los tres rechazan ahora precios, ahorro, promesas y **cifras en letra** («medio»,
+  «placas», «dólares»), no solo en dígitos.
+- `validate_draft` se reforzó en modo **fiel al diseño**: bloquea lo que AGENTS.md
+  prohíbe (cifras, promesas, palabras comerciales, bricolaje inseguro) **sin** cerrar la
+  puerta que el diseño deja abierta —el borrador de canales todavía puede proponer una
+  llamada o derivar a una persona—.
+
+## Baja, rechazo de llamada y la fuga del informe al reasignar (30 de noviembre de 2026)
+
+- **La clasificación de baja vive por duplicado** en `conversation.py` (`/chat`) y
+  `channels.py` (Meta/Telegram). Faltaban `mandar` y `enviar` —los verbos más comunes en
+  Puerto Rico— en las dos copias: «dejen de mandarme mensajes» caía en «ambiguo» y se le
+  seguía escribiendo a quien pidió la baja. Y canales nunca tuvo la rama «ni me escriban».
+  Se arreglaron las dos.
+- **Reasignar un registro filtraba su informe de necesidad** al asesor anterior:
+  `owner_id` es visibilidad congelada, y la cola se la seguía mostrando con el nombre del
+  cliente, su pregunta y su perfil tras la reasignación. `needs.release_claims` suelta el
+  informe reclamado a la cola al cambiar de dueño (`_transfer_lead` y `offboard_user`); un
+  informe ya cerrado no se toca.
+
+### Hueco conocido, sin arreglar
+
+Canales todavía mete «elimina mis datos» en la baja comercial sin crear la solicitud de
+privacidad. Una baja y una eliminación de datos son operaciones distintas. Quedó anotado.
+
+## Limpieza: lo que quedó muerto tras el rediseño (30 de noviembre de 2026)
+
+Barrido de lo que la fusión, la separación y el cambio a oscuro dejaron sin uso. Cada
+pieza se verificó antes de borrarla.
+
+- **Dos hojas de estilo huérfanas** (`brand-image.css`, `public-layout-refinement.css`):
+  no las enlazaba ningún `<link>` ni las cargaba ningún glob.
+- **`public.js`**: la lógica de reserva del formulario público viejo. Ningún HTML lo
+  cargaba y ninguno de sus `#public-*` existe ya. El endpoint `/api/public/slots` sí sigue
+  vivo —lo usan `app.js` y `chat.js`—, así que no se tocó. Se quitó también de la lista de
+  `doctor.py`.
+- **Cuatro imágenes sin referencia** (incluida `app-energia-hogar.png`, superada por su
+  variante `-hd.webp`).
+- **Tres familias de clases muertas** (`sc-eng-frame--macro`, `sc-eng-rail`, `tx-dot`):
+  definidas en CSS, nunca aplicadas en el marcado. En los selectores agrupados se quitó
+  solo `--macro`, preservando `--hero` y `--edge`, que sí se usan.
+- **Dos números desfasados en AGENTS.md** que el propio trabajo del hero había dejado
+  mal: «diez de los doce» → nueve de los once, y «esos tres» → esos dos.
+
+### Lo que no se hizo en esta limpieza
+
+Quedan dos menores de seguridad de la auditoría, de criterio para el despliegue y no
+arreglados aquí: `/api/settings` expone un ajuste interno a asesores, y el CRM no lleva
+protección CSRF propia (lo sostiene `SameSite=strict`). No se tocaron rutas de servidor
+en un barrido de limpieza.

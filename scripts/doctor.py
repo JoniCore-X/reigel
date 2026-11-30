@@ -40,7 +40,6 @@ REQUIRED_FILES = (
     "frontend/index.html",
     "frontend/landing.html",
     "frontend/js/app.js",
-    "frontend/js/public.js",
     "frontend/js/chat.js",
     "tests/test_core.py",
 )
