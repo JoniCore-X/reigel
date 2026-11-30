@@ -230,6 +230,11 @@ def test_cross_origin_and_host_are_rejected(system):
     app, *_ = system
     with TestClient(app) as client:
         assert client.post("/api/auth/login", headers={"Origin": "https://attacker.example"}, json={"email": "admin@example.test", "password": "correct-horse-test-42"}).status_code == 403
+        # A forged cross-site write carries the browser-stamped Sec-Fetch-Site even
+        # when it omits Origin; the private boundary rejects it. A same-origin stamp
+        # is not blocked by this layer (falls through to normal authentication).
+        assert client.post("/api/auth/login", headers={"Sec-Fetch-Site": "cross-site"}, json={"email": "admin@example.test", "password": "correct-horse-test-42"}).status_code == 403
+        assert client.post("/api/auth/login", headers={"Sec-Fetch-Site": "same-origin"}, json={"email": "admin@example.test", "password": "nope"}).status_code != 403
         assert client.get("/health", headers={"Host": "attacker.example"}).status_code == 400
         response = client.get("/health")
         assert response.status_code == 200
@@ -374,6 +379,9 @@ def test_settings_no_unsafe_origin_and_private_no_cache(system):
     app, *_ = system
     with TestClient(app) as client:
         auth(client)
+        business = client.get("/api/settings").json()["business"]
+        assert "team_email_name_rule" not in business
+        assert set(business) <= {"name", "timezone", "market", "privacy_contact", "site_url"}
         assert client.patch("/api/settings", json={"site_url": "javascript:alert(1)"}).status_code == 422
         assert client.patch("/api/settings", json={"site_url": "https://user:secret@example.com"}).status_code == 422
         response = client.get("/api/dashboard")

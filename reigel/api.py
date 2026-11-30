@@ -206,6 +206,12 @@ def create_app(db_path=None, *, load_env=None):
                 expected.add(f"{parsed.scheme}://{parsed.netloc}")
             if origin and origin.rstrip("/") not in expected:
                 return JSONResponse({"detail": "Origen de la solicitud no autorizado."}, status_code=403, headers=headers)
+            # El navegador marca Sec-Fetch-Site y el JavaScript no lo puede falsificar
+            # (cabecera prohibida): una falsificación entre sitios llega sellada como
+            # "cross-site" aunque omita Origin. Los clientes sin navegador (pruebas,
+            # webhooks de Meta/Telegram) no la mandan, así que no se ven afectados.
+            if request.headers.get("sec-fetch-site") == "cross-site":
+                return JSONResponse({"detail": "Origen de la solicitud no autorizado."}, status_code=403, headers=headers)
             try:
                 size = int(request.headers.get("content-length", "0"))
             except ValueError:
@@ -430,7 +436,10 @@ def create_app(db_path=None, *, load_env=None):
 
     @app.get("/api/settings")
     async def settings(user=Depends(actor)):
-        return {"business": app.state.store.settings(), "integrations": integrations()}
+        # Only business fields cross the boundary; internal flags such as the team
+        # access policy (team_email_name_rule) stay server-side even for admins.
+        business = {key: value for key, value in app.state.store.settings().items() if key in PUBLIC_SETTINGS}
+        return {"business": business, "integrations": integrations()}
 
     @app.patch("/api/settings")
     async def update_settings(request: Request, user=Depends(actor)):
