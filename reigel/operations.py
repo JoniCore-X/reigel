@@ -208,6 +208,10 @@ class OperationsMixin:
             tasks += db.execute("""UPDATE tasks SET owner_id=?,updated_at=? WHERE status='pending' AND owner_id<>?
                 AND lead_id IN (SELECT id FROM leads WHERE advisor_id=?)""", (target_id, now, target_id, user_id)).rowcount
             db.execute("UPDATE leads SET advisor_id=?,updated_at=? WHERE advisor_id=?", (target_id, now, user_id))
+            # Igual que en una reasignación: los informes reclamados por la cuenta que
+            # se da de baja vuelven a la cola sin dueño, o seguirían apareciéndole.
+            from .agent import needs
+            needs.release_claims(db, leads)
             for lead_id in leads:
                 db.execute("INSERT INTO lead_history VALUES(?,?,?,?,?,?,?)",
                            (core.uid(), lead_id, actor["id"], "advisor_id", user_id, target_id, now))
@@ -230,6 +234,10 @@ class OperationsMixin:
             _error("Cancela o completa la cita pendiente antes de reasignar el prospecto.", 409)
         db.execute("UPDATE tasks SET owner_id=?,updated_at=? WHERE lead_id=? AND status='pending'", (selected or actor["id"], core.stamp(), lead["id"]))
         db.execute("UPDATE conversations SET advisor_id=?,mode='human',updated_at=? WHERE lead_id=?", (selected, core.stamp(), lead["id"]))
+        # Un informe de necesidad reclamado también se suelta: su `owner_id` no se
+        # revalida solo, así que sin esto el asesor anterior lo seguiría viendo.
+        from .agent import needs
+        needs.release_claims(db, [lead["id"]])
 
     def edit_lead(self, lead_id, data, actor):
         core = _core()

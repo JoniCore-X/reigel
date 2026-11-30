@@ -355,9 +355,15 @@ def test_sensitive_data_and_injection_safety(
         ("No me llames por favor", "call_opt_out"),
         ("No quiero que me llamen", "call_opt_out"),
         ("Nada de llamadas, prefiero por aquí", "call_opt_out"),
+        # «No me contacten por teléfono» nombra el canal del teléfono: es una negativa
+        # de llamada, no una baja. Antes caía en baja total y no dejaba constancia.
+        ("No me contacten por teléfono", "call_opt_out"),
+        ("No me contacten por llamada", "call_opt_out"),
+        ("No me busquen por teléfono", "call_opt_out"),
         # Rechazar el mensaje sí lo es, y manda sobre lo anterior.
         ("No me escriban más", "opt_out"),
         ("No me llamen ni me escriban", "opt_out"),
+        ("No me contacten por teléfono ni me escriban", "opt_out"),
         ("Dejen de contactarme", "opt_out"),
     ],
 )
@@ -373,6 +379,12 @@ def test_refusing_calls_is_not_the_same_as_a_commercial_opt_out(message, expecte
     "Dejen de escribirme",
     "Dejen de contactarme",
     "Deje de escribirnos",
+    # «mandar» y «enviar» son los verbos más comunes aquí y faltaban: caían en
+    # «ambiguo» y se le seguía escribiendo a quien pidió la baja.
+    "Dejen de mandarme mensajes",
+    "Ya no me manden mensajes",
+    "No me envíen más mensajes",
+    "No me manden nada",
 ])
 def test_an_opt_out_with_the_pronoun_attached_to_the_verb_is_still_an_opt_out(message):
     """Era un hueco anterior: «dejen de escribirme» no registraba la baja."""

@@ -196,6 +196,29 @@ def _owned(db, store, report_id, actor):
     return row
 
 
+def release_claims(db, lead_ids, *, now=None):
+    """Al reasignar un registro, un informe reclamado vuelve a la cola sin dueño.
+
+    `owner_id` es visibilidad congelada: `LISTED_MINE` muestra el informe mientras
+    `n.owner_id` sea el del asesor, aunque la conversación ya no sea suya, y `_owned`
+    le deja cerrarlo. Sin esto, el asesor anterior seguía viendo el nombre del cliente,
+    su pregunta y su perfil tras la reasignación —justo lo que AGENTS.md manda revocar
+    «incluidos tareas, conversaciones y avisos»—. Al soltarlo, el que ahora tiene la
+    conversación lo ve por `c.advisor_id` y el anterior deja de verlo. Corre dentro de
+    la transacción del llamante; un informe ya cerrado (`resolved`) no se toca.
+    """
+    ids = [i for i in (lead_ids or []) if i]
+    if not ids:
+        return 0
+    stamp = (now or datetime.now(UTC)).isoformat()
+    marks = ",".join("?" * len(ids))
+    return db.execute(
+        "UPDATE agent_need_reports SET status='open',owner_id=NULL,claimed_at=NULL,updated_at=? "
+        f"WHERE status<>'resolved' AND owner_id IS NOT NULL AND lead_id IN ({marks})",
+        (stamp, *ids),
+    ).rowcount
+
+
 def claim(store, report_id, actor, *, now=None):
     now = now or datetime.now(UTC)
     with store.connect() as db:

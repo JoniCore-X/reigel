@@ -179,7 +179,12 @@ def _opt_out(text: str) -> bool:
     return clean in {"stop", "/stop", "baja", "cancelar mensajes", "no me escriban", "no me escribas", "no mas mensajes", "no quiero mas mensajes", "unsubscribe", "parar", "salir"} or bool(
         # El pronombre pegado al verbo y la terminación de la conjugación: sin
         # recogerlos, «dejen de escribirme» y «no me contacten» no daban de baja.
-        re.search(r"\b(darme de baja|darme la baja|dejen? de (?:escribir|contactar)(?:me|nos|les)?|no me (?:contact|escrib)\w*|no (?:quiero|deseo) (?:recibir )?(?:mas )?mensajes|elimin[ae] (?:mis )?datos)\b", clean))
+        # «mandar»/«enviar» son los verbos más comunes aquí y faltaban. Y «no me
+        # contacten por teléfono» nombra el canal del teléfono: es una negativa de
+        # llamada (la recoge `refuses_calls` en `_learn_from`), no una baja total, así
+        # que el negative-lookahead la deja pasar. Esta copia tiene que coincidir con
+        # `_OPT_OUT` de conversation.py o /chat y los canales se comportan distinto.
+        re.search(r"\b(darme de baja|darme la baja|dejen? de (?:escribir|contactar|mandar|enviar)(?:me|nos|les)?|no me (?:escrib\w*|mand\w*|envi\w*|contact\w*(?!(?:\s+\w+){0,3}\s+(?:telefon|llamad)))|no (?:quiero|deseo) (?:recibir )?(?:mas )?mensajes|ni (?:me )?(?:escrib\w*|contact\w*|mensaje\w*)|elimin[ae] (?:mis )?datos)\b", clean))
 
 
 def _human_requested(text: str) -> bool:

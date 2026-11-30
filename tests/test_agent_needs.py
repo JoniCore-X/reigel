@@ -216,3 +216,31 @@ def test_the_queue_travels_over_http_with_its_permissions(workspace):
         assert helper.post(f"/api/needs/{report['id']}/resolve",
                            json={"resolution": "Contestada por teléfono."}).status_code == 200
         assert helper.get("/api/needs").json()["reports"] == []
+
+
+def test_reassigning_a_lead_releases_a_claimed_need_report(workspace):
+    """Un informe reclamado no puede quedar visible para el asesor anterior tras una
+    reasignación. Antes su `owner_id` quedaba congelado: el asesor anterior seguía
+    viendo el nombre y la pregunta del cliente y podía cerrarlo. Ahora se suelta, como
+    la visibilidad de tareas, conversaciones y avisos que AGENTS.md manda revocar."""
+    from reigel.core import stamp, uid
+    app, store, admin, first, second = workspace
+    lead = store.create_lead({"name": "Cliente", "phone": "787-555-0100", "advisor_id": first["id"]}, admin)
+    conversation_id = uid()
+    with store.connect() as db:
+        db.execute("INSERT INTO conversations(id,channel,external_id,contact_name,lead_id,advisor_id,mode,updated_at)"
+                   " VALUES(?,'web',?,'Cliente',?,?,'human',?)",
+                   (conversation_id, uid(), lead["id"], first["id"], stamp()))
+    report = needs.record(store, conversation_id, needs.build("human_requested", "Se me va la luz"), lead_id=lead["id"])
+    needs.claim(store, report["id"], first)
+
+    assert report["id"] in {r["id"] for r in needs.listed(store, first)["reports"]}
+    assert report["id"] not in {r["id"] for r in needs.listed(store, second)["reports"]}
+
+    store.edit_lead(lead["id"], {"advisor_id": second["id"]}, admin)
+
+    assert report["id"] not in {r["id"] for r in needs.listed(store, first)["reports"]}, "el asesor anterior aún lo ve"
+    assert report["id"] in {r["id"] for r in needs.listed(store, second)["reports"]}
+    with store.connect() as db:
+        row = db.execute("SELECT status, owner_id FROM agent_need_reports WHERE id=?", (report["id"],)).fetchone()
+    assert row["owner_id"] is None and row["status"] == "open"

@@ -69,9 +69,13 @@ _UNSUPPORTED_COMMERCIAL = re.compile(
 
 _OPT_OUT = re.compile(
     # El pronombre pegado al verbo («escribirme», «contactarnos») es la forma más
-    # natural de decirlo, y sin recogerlo la baja no se registraba.
-    r"\b(?:darme de baja|darme la baja|dejen? de (?:escribir|contactar)(?:me|nos|les)?|"
-    r"no me (?:contact\w*|escrib\w*)|"
+    # natural de decirlo, y sin recogerlo la baja no se registraba. «mandar» y «enviar»
+    # son los verbos más comunes en Puerto Rico («dejen de mandarme», «ya no me manden»)
+    # y faltaban: sin ellos la baja caía en «ambiguo» y se le seguía escribiendo.
+    r"\b(?:darme de baja|darme la baja|dejen? de (?:escribir|contactar|mandar|enviar)(?:me|nos|les)?|"
+    # El teléfono es una negativa de llamada, no una baja total: si «no me contacten»
+    # viene calificado con teléfono o llamada, lo recoge `_CALL_OPT_OUT`, no esto.
+    r"no me (?:escrib\w*|mand\w*|envi\w*|contact\w*(?!(?:\s+\w+){0,3}\s+(?:telefon|llamad)))|"
     r"no (?:quiero|deseo) (?:recibir )?(?:mas )?mensajes|"
     # «no me llamen ni me escriban» rechaza las dos cosas: la baja completa manda.
     r"ni (?:me )?(?:escrib\w*|contact\w*|mensaje\w*)|"
@@ -80,10 +84,12 @@ _OPT_OUT = re.compile(
 # Rechazar llamadas no es darse de baja de todo. Quien escribe «no me llamen» en el
 # chat sigue escribiendo por el chat: lo que rechaza es el teléfono. Tratarlo como
 # baja total apagaba una conversación viva; tratarlo como nada habría dejado una
-# llamada permitida contra lo que acaba de pedir.
+# llamada permitida contra lo que acaba de pedir. «No me contacten por teléfono» nombra
+# el canal del teléfono, así que es una negativa de llamada, no una baja.
 _CALL_OPT_OUT = re.compile(
     r"\bno me (?:llam\w*)\b|\bno (?:quiero|deseo) (?:que me )?llam\w*"
     r"|\bsin llamadas\b|\bnada de llamadas\b|\bno (?:me )?llamen\b"
+    r"|\bno me (?:contact\w*|busq\w*)(?:\s+\w+){0,3}\s+(?:telefon\w*|por\s+telefono|llamad\w*)"
 )
 
 
