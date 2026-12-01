@@ -67,16 +67,33 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `privacy.py`: solicitudes administrativas con revisión humana; no elimina registros.
 - `advisor_tools.py`: preparación autorizada y práctica comercial expresamente simulada.
 - `frontend/index.html` y `frontend/js/app.js`: espacio privado `/app`.
-- `frontend/js/solar-hero-3d.js` y `solar-hero.css`: el hero de /captacion mide 350svh
-  —250 en móvil— y dentro lleva `.solar-hero-escena`, que se queda fija mientras se
-  recorre. El scroll conduce cuatro etapas: celdas dispersas, montaje del arreglo,
-  amanecer con encendido en cadena, y retirada de cámara con el techo apareciendo.
-  Dos trampas ya pagadas: el avance se normaliza contra `alto − altura del escenario`,
-  porque el pegado termina una pantalla antes del final y la última etapa caía fuera
-  de vista; y el velo va en `.solar-hero-escena::before` con `z-index: 1`, no en la
-  sección, porque un `::before` se pinta **antes** que los hijos y el lienzo lo tapaba
-  —estuvo sin hacer nada desde que se escribió—. Sin ese velo, «energía» en ámbar
-  queda sobre las celdas encendidas en ámbar y desaparece.
+- `frontend/js/solar-hero-3d.js` y `solar-hero.css`: el hero de /captacion. Desde el
+  1 dic 2026 es la transformación del componente de referencia HaloRingHero (React) a
+  JS modular + el Three.js vendorizado; **time-driven**, no el scroll-scrub viejo. Mide
+  **100svh** (ya no 350). Un solo reloj desde que cargan las imágenes conduce cinco
+  fases: contador de inicialización → un anillo de tarjetas (fotos) se arma → entra el
+  cielo (degradado CSS, `.solar-hero-cielo`) → la cámara se zambulle dentro del anillo →
+  la página se enmarca (`clip-path` sobre `.solar-hero-escena`) con titular, subtítulo,
+  CTA y pilares. Al terminar el anillo gira y se arrastra; el resto de la página hace
+  scroll normal. La intro se reproduce una vez por sesión (`sessionStorage 'ps-hero-visto'`)
+  + botón Reproducir; sin WebGL o con `prefers-reduced-motion`, estado final legible de
+  inmediato. El titular, el subtítulo, los CTA (`/contacto#evaluacion`, `/soluciones`,
+  `/ia`) y los pilares son HTML real en `landing.html`; el canvas es `aria-hidden`.
+  La matemática (línea temporal `T`, `cardStart/cardShown`, `countAt`, `odometer`,
+  `yawSpeed/ringYaw`, `cameraAt`, `cardGeometry`) viene del componente y se conserva.
+  Trampas ya pagadas: (1) las fotos del anillo son recortes 9:16 WebP 540x960 que genera
+  `scripts/preparar_anillo.py` (Pillow, herramienta de build, **no** en `requirements.txt`)
+  desde fotos reales del repo, servidas en `assets/power-solar/anillo/` —0,70 MB vs 2,24 MB
+  de las originales, que no se tocan—; (2) la sensación de «dentro del anillo» no es alejar
+  la cámara sino **abrir el campo de visión** (vfov hasta 172°) desde cerca del centro, como
+  un ojo de pez; (3) `public-dark.css` tiñe `.solar-hero-action` de texto oscuro (correcto
+  para el botón naranja) con un `:is(…, .button.orange)` que **pesa dos clases**, así que el
+  CTA secundario `--ghost` (fondo oscuro, texto claro) necesita `.solar-hero-action.solar-hero-action--ghost`
+  —dos clases— para empatar y va después; (4) en móvil (≤720px) el anillo lleva 8 tarjetas
+  en vez de 14 (el ancho de cada una es `2πR/n`, así que menos tarjetas = más grandes),
+  textura 432x768, sin antialias y pixel ratio ≤1,75. **No** hay clic-a-ficha por equipo:
+  las tarjetas son fotos de escena, no SKUs con specs; etiquetarlas sería inventar. Diseño
+  en `docs/HALO_RING_HERO_DESIGN.md`.
 - `frontend/css/scroll-cinema.css`: la escena al scrollear del sitio público, en CSS puro
   (`animation-timeline`), sin JavaScript: la política `script-src 'self'` no admite una
   biblioteca de animación de fuera. Es un **scrub** —cada propiedad atada a la posición
@@ -206,11 +223,12 @@ Get-ChildItem frontend/js -Filter *.js | ForEach-Object { node --check $_.FullNa
 node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 ```
 
-Los comodines cubren los archivos nuevos sin editar este bloque. El 30 de
-noviembre de 2026, tras la baja/rechazo de llamada y la limpieza del rediseño: 1213
-pruebas de Python, 22 archivos JavaScript sin errores de sintaxis (uno menos tras
-quitar `public.js`) y 34 pruebas de Node en cuatro archivos
-(`frontend_chat`, `frontend_ia`, `frontend_learning`, `frontend_operations`).
+Los comodines cubren los archivos nuevos sin editar este bloque. El 1 de diciembre
+de 2026, tras el arreglo de privacidad en canales y el hero de anillo de /captacion:
+1215 pruebas de Python, 22 archivos JavaScript sin errores de sintaxis y 34 pruebas de
+Node en cuatro archivos (`frontend_chat`, `frontend_ia`, `frontend_learning`,
+`frontend_operations`). El hero añadió assets (`assets/power-solar/anillo/`) y
+`scripts/preparar_anillo.py`, pero ningún archivo JS ni prueba nuevos.
 
 **Dos pruebas necesitan Ollama en marcha** y no lo dicen al fallar:
 `test_budget.py::test_the_draft_route_refuses_instead_of_drafting_without_its_rules`

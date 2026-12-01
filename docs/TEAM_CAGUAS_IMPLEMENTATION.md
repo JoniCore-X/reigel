@@ -3656,3 +3656,64 @@ Quedan dos menores de seguridad de la auditoría, de criterio para el despliegue
 arreglados aquí: `/api/settings` expone un ajuste interno a asesores, y el CRM no lleva
 protección CSRF propia (lo sostiene `SameSite=strict`). No se tocaron rutas de servidor
 en un barrido de limpieza.
+
+## Los dos menores de seguridad, cerrados (1 de diciembre de 2026)
+
+Lo que la limpieza dejó pendiente, ya resuelto (commit `d25f866`):
+
+- **`/api/settings` filtraba un ajuste interno.** El GET autenticado devolvía toda la
+  tabla `settings` —incluido `team_email_name_rule`— a cualquier asesor. Ahora filtra por
+  `PUBLIC_SETTINGS`, como ya hacía el endpoint público: solo las cinco claves de negocio
+  cruzan la frontera.
+- **CSRF sin cabecera Origin.** La comprobación de origen solo actuaba si la cabecera
+  estaba presente; una falsificación entre sitios puede omitirla. Se añade el rechazo de
+  `Sec-Fetch-Site: cross-site`, que el navegador sella y el JavaScript no puede falsificar.
+  Clientes sin navegador (pruebas, webhooks) no la mandan y no se ven afectados;
+  `SameSite=strict` sigue de primera capa.
+
+## Canales: eliminar datos ya no es una baja (1 de diciembre de 2026)
+
+En Meta/Telegram, «eliminen mis datos» caía en `_opt_out` y se trataba como baja
+comercial, sin crear la solicitud de eliminación que exige la privacidad —una baja y una
+solicitud de eliminación son operaciones distintas—. Ahora `channels._store_event`
+detecta la eliminación con los patrones canónicos de /chat (nuevo
+`conversation.privacy_request_kind`, hermano de `refuses_calls`), registra una solicitud
+`deletion` pendiente de revisión humana (nuevo `privacy.create_request`, que
+`create_session_request` reutiliza) y además detiene la asistencia comercial, igual que
+/chat. Se quitó `elimin[ae] datos` de `_opt_out`, que así converge con `_OPT_OUT` de
+conversation.py. `privacy.py` sigue sin borrar nada. Commit `a3f5af1`.
+
+## El hero de /captacion, un anillo energético (1 de diciembre de 2026)
+
+El hero scroll-scrub de 350svh se reemplaza por una experiencia cinematográfica: la
+transformación del componente de referencia HaloRingHero (React + Three.js) a JavaScript
+modular + el Three.js vendorizado del repo. **Time-driven**, una sola pantalla (100svh),
+un reloj desde la carga conduce cinco fases: contador de inicialización → un anillo de
+tarjetas se arma → entra el cielo (degradado CSS) → la cámara se zambulle dentro del
+anillo → la página se enmarca con titular, subtítulo, CTA y pilares. Luego el anillo gira
+y se arrastra; el resto de la página hace scroll normal.
+
+- **Honesto con la arquitectura.** Titular, subtítulo, CTA (`/contacto#evaluacion`,
+  `/soluciones`, `/ia`) y pilares son HTML real; el canvas es `aria-hidden`. Sin WebGL o
+  con `prefers-reduced-motion` se muestra el estado final legible de inmediato. Intro una
+  vez por sesión + botón Reproducir. CSP intacto: import absoluto de Three.js, CSS en hoja.
+- **Contenido real.** 14 fotos de instalación/producto del repo como tarjetas, recortadas
+  a 9:16 WebP 540x960 por `scripts/preparar_anillo.py` (Pillow): 0,70 MB frente a 2,24 MB
+  de las originales. Cielo en degradado CSS (no competir con los equipos). Contadores → 3
+  pilares sin cifras inventadas (Generación / Almacenamiento / Respaldo).
+- **Adaptación móvil** (no encoger el desktop): 8 tarjetas en vez de 14, textura más
+  pequeña, sin antialias, pixel ratio acotado.
+- Se corrigió un contraste: `public-dark.css` teñía el CTA secundario de oscuro sobre
+  oscuro; la anulación necesitó igualar la especificidad de su `:is(…, .button.orange)`.
+
+Commits `60d6a6d` (v1), `934280f` (inmersión), `a47c4c8` (WebP), `d2d4c1f` (móvil).
+Diseño en `docs/HALO_RING_HERO_DESIGN.md`.
+
+### Lo que no se hizo
+
+- **Clic en una tarjeta → ficha del equipo.** Las tarjetas son fotos de escena, no SKUs
+  con especificaciones; etiquetarlas como un equipo concreto con specs sería inventar.
+  Haría falta fotos y fichas reales por equipo (o sacarlas de
+  `/soluciones/certificaciones`). Queda pendiente, no fingido.
+- No demuestra hosting, base comercial migrada ni canales externos: solo el entorno
+  sintético del preview.
