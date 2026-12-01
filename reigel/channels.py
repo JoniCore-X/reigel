@@ -27,7 +27,7 @@ import httpx
 from fastapi import BackgroundTasks, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from . import assistant, conversation as conversation_module, safety
+from . import assistant, conversation as conversation_module, privacy, safety
 
 MAX_BODY = 256 * 1024
 MAX_TEXT = 4000
@@ -182,9 +182,11 @@ def _opt_out(text: str) -> bool:
         # «mandar»/«enviar» son los verbos más comunes aquí y faltaban. Y «no me
         # contacten por teléfono» nombra el canal del teléfono: es una negativa de
         # llamada (la recoge `refuses_calls` en `_learn_from`), no una baja total, así
-        # que el negative-lookahead la deja pasar. Esta copia tiene que coincidir con
-        # `_OPT_OUT` de conversation.py o /chat y los canales se comportan distinto.
-        re.search(r"\b(darme de baja|darme la baja|dejen? de (?:escribir|contactar|mandar|enviar)(?:me|nos|les)?|no me (?:escrib\w*|mand\w*|envi\w*|contact\w*(?!(?:\s+\w+){0,3}\s+(?:telefon|llamad)))|no (?:quiero|deseo) (?:recibir )?(?:mas )?mensajes|ni (?:me )?(?:escrib\w*|contact\w*|mensaje\w*)|elimin[ae] (?:mis )?datos)\b", clean))
+        # que el negative-lookahead la deja pasar. «Eliminen mis datos» NO va aquí: es
+        # una solicitud de eliminación (privacy.py), distinta de una baja, y la recoge
+        # `conversation_module.privacy_request_kind` en `_store_event`. Esta copia tiene
+        # que coincidir con `_OPT_OUT` de conversation.py o /chat y los canales difieren.
+        re.search(r"\b(darme de baja|darme la baja|dejen? de (?:escribir|contactar|mandar|enviar)(?:me|nos|les)?|no me (?:escrib\w*|mand\w*|envi\w*|contact\w*(?!(?:\s+\w+){0,3}\s+(?:telefon|llamad)))|no (?:quiero|deseo) (?:recibir )?(?:mas )?mensajes|ni (?:me )?(?:escrib\w*|contact\w*|mensaje\w*))\b", clean))
 
 
 def _human_requested(text: str) -> bool:
@@ -249,6 +251,11 @@ def _store_event(store, event: dict) -> tuple[str, str] | None:
     if not isinstance(message_id, str) or not message_id or len(message_id) > 512 or not event.get("created_at"):
         return None
     _schema(store)
+    # Una solicitud de eliminación de datos es distinta de una baja comercial: se
+    # detecta con los patrones canónicos de /chat y se registra en privacy.py.
+    deletion = conversation_module.privacy_request_kind(text) == "deletion"
+    if deletion:
+        privacy.initialize(store)
     # Event IDs do not retain phone numbers or provider payloads.
     event_id = hashlib.sha256(f"{channel}:{message_id}".encode()).hexdigest()
     with store.connect() as db:
@@ -270,7 +277,14 @@ def _store_event(store, event: dict) -> tuple[str, str] | None:
                        (conversation_id, channel, sender, event.get("contact_name", "Contacto")[:120], advisor_id, _now()))
         db.execute("INSERT INTO messages(id,conversation_id,direction,text,status,external_id,created_at) VALUES(?,?,'inbound',?,'received',?,?)",
                    (uuid.uuid4().hex, conversation_id, text.strip(), message_id, event["created_at"]))
-        if _opt_out(text):
+        if deletion:
+            # Se registra para revisión humana (privacy.py no borra nada) y, además,
+            # detiene la asistencia comercial —esa baja es independiente de la
+            # solicitud de eliminación—, igual que hace /chat.
+            privacy.create_request(db, conversation_id, "deletion", text.strip(), store)
+            db.execute("INSERT INTO channel_preferences(conversation_id,opted_out) VALUES(?,1) ON CONFLICT(conversation_id) DO UPDATE SET opted_out=1", (conversation_id,))
+            db.execute("UPDATE conversations SET mode='human' WHERE id=?", (conversation_id,))
+        elif _opt_out(text):
             db.execute("INSERT INTO channel_preferences(conversation_id,opted_out) VALUES(?,1) ON CONFLICT(conversation_id) DO UPDATE SET opted_out=1", (conversation_id,))
             db.execute("UPDATE conversations SET mode='human' WHERE id=?", (conversation_id,))
         elif _human_requested(text):

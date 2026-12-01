@@ -118,6 +118,18 @@ _PRIVACY_CORRECTION = re.compile(
 )
 
 
+def privacy_request_kind(message) -> str | None:
+    """¿Es una solicitud de derechos de privacidad? Devuelve "deletion", "access",
+    "correction" o None. Mismos patrones que `classify_message`, expuestos para que
+    los canales (channels.py) registren la solicitud en vez de tratarla como baja:
+    una baja comercial y una solicitud de eliminación son operaciones distintas."""
+    value = normalize(str(message or "")).strip()
+    for pattern, kind in ((_PRIVACY_DELETION, "deletion"), (_PRIVACY_ACCESS, "access"), (_PRIVACY_CORRECTION, "correction")):
+        if pattern.search(value):
+            return kind
+    return None
+
+
 def _decision(
     intent: str,
     confidence: float,

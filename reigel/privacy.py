@@ -37,11 +37,12 @@ def initialize(store):
         """)
 
 
-def create_session_request(db, session, kind, details, store):
-    """Called only inside WebChat's locked, validated-session transaction."""
+def create_request(db, conversation_id, kind, details, store):
+    """Register a privacy request inside an already-open, locked transaction.
+    Human review only: privacy.py never deletes, modifies or hands over records.
+    Shared by WebChat (/chat) and the channel webhooks (channels.py)."""
     if kind not in KINDS:
         raise DomainError("Tipo de solicitud de privacidad no válido.", 422)
-    conversation_id = session["conversation_id"]
     existing = db.execute("SELECT * FROM privacy_requests WHERE conversation_id=? AND kind=? AND status<>'closed'", (conversation_id, kind)).fetchone()
     if existing:
         return dict(existing), False
@@ -52,6 +53,11 @@ def create_session_request(db, session, kind, details, store):
                (uid(), request_id, None, "pending", "Solicitud registrada desde la sesión del visitante; identidad pendiente de verificación.", 0, timestamp))
     store.audit(db, None, "privacy.request." + kind, request_id)
     return dict(db.execute("SELECT * FROM privacy_requests WHERE id=?", (request_id,)).fetchone()), True
+
+
+def create_session_request(db, session, kind, details, store):
+    """Called only inside WebChat's locked, validated-session transaction."""
+    return create_request(db, session["conversation_id"], kind, details, store)
 
 
 def public_requests(db, conversation_id):

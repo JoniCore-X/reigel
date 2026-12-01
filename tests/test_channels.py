@@ -358,6 +358,38 @@ def test_optout_is_persistent_and_blocks_dispatch(server, monkeypatch, opt_out):
     assert channels.reply_permission(app.state.store, conversation)["allowed"] is True
 
 
+def test_a_channel_deletion_request_is_registered_not_only_an_opt_out(server, monkeypatch):
+    # Una baja comercial y una solicitud de eliminación son operaciones distintas:
+    # el canal debe registrar la solicitud en privacy.py, no sólo apagar la asistencia.
+    configure(monkeypatch, "telegram")
+    app, client = server
+    post_telegram(client, telegram(text="Por favor eliminen mis datos"))
+    conversation = first_conversation(app)
+    # Se detiene la asistencia comercial, como una baja...
+    assert conversation["mode"] == "human"
+    assert channels.reply_permission(app.state.store, conversation)["allowed"] is False
+    # ...y además queda la solicitud de eliminación pendiente de revisión humana.
+    with app.state.store.connect() as db:
+        rows = [dict(r) for r in db.execute(
+            "SELECT kind,status FROM privacy_requests WHERE conversation_id=?", (conversation["id"],))]
+    assert rows == [{"kind": "deletion", "status": "pending"}]
+
+
+def test_a_plain_channel_opt_out_creates_no_privacy_request(server, monkeypatch):
+    # Una baja normal no inventa una solicitud de privacidad.
+    configure(monkeypatch, "telegram")
+    app, client = server
+    post_telegram(client, telegram(text="No me escriban más"))
+    conversation = first_conversation(app)
+    assert conversation["mode"] == "human"
+    # Una baja normal ni siquiera toca el esquema de privacidad: la tabla no existe
+    # (o, si ya existía, no tiene filas). En ambos casos no hay solicitud creada.
+    with app.state.store.connect() as db:
+        exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='privacy_requests'").fetchone()
+        count = db.execute("SELECT COUNT(*) c FROM privacy_requests").fetchone()["c"] if exists else 0
+    assert count == 0
+
+
 def test_late_webhook_does_not_reopen_meta_24h_window(server, monkeypatch):
     configure(monkeypatch, "whatsapp")
     app, client = server
