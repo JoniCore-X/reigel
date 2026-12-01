@@ -204,6 +204,15 @@ body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.s
   color: #03060d;
 }
 
+/* ...pero el CTA secundario del hero tiene su propio fondo oscuro, no naranja: su
+   texto es claro. La regla de arriba, al teñir toda `.solar-hero-action` de oscuro,
+   lo dejaba oscuro sobre oscuro. Su `:is(..., .button.orange)` pesa dos clases, así
+   que aquí van dos (`.solar-hero-action.solar-hero-action--ghost`) para empatarla; va
+   después y gana. */
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .solar-hero-action.solar-hero-action--ghost {
+  color: #eaf0fb;
+}
+
 /* La banda de coordinación seguía en su tinte claro. */
 body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.corp-chat-note, .corp-coordination, .ui-form-heading) {
   background-color: #07122a;

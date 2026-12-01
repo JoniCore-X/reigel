@@ -1,432 +1,561 @@
 'use strict';
 
-/* Escena del hero de /captacion: "del amanecer a la energía".
+/* Hero de anillo energético de /captacion: "del amanecer a tu energía", contado como
+ * un solo movimiento de cámara.
  *
- * Un solo objeto al centro —un arreglo de paneles sobre un techo inclinado— que el
- * scroll enciende mientras el sol sube. Geometría del núcleo de Three.js: ni
- * `examples/jsm`, ni cargadores, ni modelos `.glb`. Todo lo que se ve aquí son cajas,
- * planos y líneas.
+ * Es la transformación del componente de referencia HaloRingHero (React + Three.js) a
+ * JavaScript modular. Toda su lógica vivía en un efecto imperativo sobre Three.js; aquí
+ * esa lógica gobierna el DOM real de `landing.html` en vez de nodos creados por React.
+ *
+ * La línea temporal es un solo reloj desde que las imágenes están listas: contador →
+ * el anillo de tarjetas se arma → entra el cielo → la cámara se zambulle dentro del
+ * anillo → la página se enmarca con titular, CTAs y pilares. Al terminar, el anillo
+ * queda girando y se puede arrastrar; el resto de la página hace scroll normal.
  *
  * Por qué así y no de otra forma:
- * - Three.js está vendorizado en `/static/assets/vendor/three/`. La política de
- *   contenido es `script-src 'self'`, de modo que un CDN no cargaría, y un import map
- *   tampoco: sería un script en línea. Por eso la ruta del import es absoluta.
- * - El scroll se lee a mano (`scrollY` sobre la altura del hero) en vez de con una
- *   biblioteca: es una división y evita otra dependencia.
- * - Es un scrub, no un disparador: si subes, la escena retrocede. Misma filosofía que
- *   `scroll-cinema.css`, que hace lo propio en CSS para el resto de la página.
+ * - Three.js está vendorizado en `/static/assets/vendor/three/`. El CSP es
+ *   `script-src 'self'`: un CDN no cargaría y un import map sería script en línea. Por
+ *   eso la ruta del import es absoluta.
+ * - El titular, el subtítulo, los CTA y los pilares son HTML real en `landing.html`.
+ *   El canvas (`aria-hidden`) solo pinta encima: sin WebGL, sin módulos o sin el
+ *   archivo, queda el fondo oscuro, el cielo en degradado CSS y el texto, legible.
+ * - La secuencia se reproduce una vez por sesión (`sessionStorage`); al volver se salta
+ *   al estado final y queda el botón "Reproducir experiencia". Con `prefers-reduced-motion`
+ *   o sin WebGL se muestra el estado final de inmediato, sin animación.
  *
- * Nada de esto es necesario para leer la página. Si falta el archivo, si no hay WebGL
- * o si el navegador no soporta módulos, queda el fondo oscuro y el texto, que es HTML
- * real. El `<canvas>` lleva `aria-hidden` porque no comunica nada que no esté escrito.
+ * Las imágenes del anillo son fotos reales de producto e instalación del propio repo.
  */
 
 import * as THREE from '/static/assets/vendor/three/three.module.min.js';
+
+const BASE = '/static/assets/power-solar/';
+// Solo producto e instalación reales del catálogo; ni fotos externas ni inventadas.
+const CARDS = [
+  'casa-blanca-placas-atardecer.webp',
+  'techo-placas-negras-perfil-bajo.webp',
+  'placas-negras-techo-tejas.webp',
+  'sistema-completo-placas-powerwall.webp',
+  'casa-iluminada-tormenta-noche.webp',
+  'placa-solar-negra-producto.webp',
+  'placa-esquina-faldon-macro.webp',
+  'placas-borde-tejas-macro.webp',
+  'placas-union-faldon-macro.webp',
+  'borde-placa-perfil-bajo-tejas.webp',
+  'techo-paneles-solares-hd.webp',
+  'casa-placas-baterias-garaje.webp',
+  'residencia-paneles-puerto-rico.jpg',
+  'paneles-solares-edificio-comercial-puerto-rico.jpg',
+].map((f) => BASE + f);
+
+// #region timeline — funciones puras, portadas del componente de referencia.
+// Segundos desde que las imágenes están listas. Leídos de la referencia a 60 fps.
+const T = {
+  markIn: [0, 0.65],
+  countRise: [0, 0.25],
+  count: [0.05, 0.8],
+  build: [0.1, 1.87],
+  pop: 0.3,
+  sky: [2.02, 2.45],
+  countOut: [2.15, 2.5],
+  dive: [2.0, 2.85],
+  shrink: [2.2, 2.95],
+  frame: [3.15, 3.55],
+  reveal: [3.2, 3.55],
+  pillars: [3.55, 4.4],
+  idle: 3.0,
+  end: 4.7,
+};
+
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const span = (t, ab) => clamp01((t - ab[0]) / (ab[1] - ab[0]));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut3 = (x) => 1 - Math.pow(1 - x, 3);
+const easeInOut3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOutBack = (x) => {
+  const c1 = 1.4;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+
+// Cuándo empieza a aparecer la tarjeta k de n. El primer cuarto del anillo cae rápido,
+// la fila del fondo se llena a ritmo parejo y el último cuarto cierra el frente aprisa.
+const BUILD_KNOTS = [
+  [0, 0.1],
+  [0.4, 0.6],
+  [0.8, 1.5],
+  [1, 1.87 - 0.3],
+];
+function cardStart(k, n) {
+  const f = n <= 1 ? 0 : k / (n - 1);
+  for (let i = 1; i < BUILD_KNOTS.length; i++) {
+    const [f0, t0] = BUILD_KNOTS[i - 1];
+    const [f1, t1] = BUILD_KNOTS[i];
+    if (f <= f1) return lerp(t0, t1, (f - f0) / (f1 - f0));
+  }
+  return BUILD_KNOTS[BUILD_KNOTS.length - 1][1];
+}
+
+/** 0..1 aparición de la tarjeta k en el instante t. */
+function cardShown(t, k, n) {
+  return clamp01((t - cardStart(k, n)) / T.pop);
+}
+
+/** Contador de carga, continuo 0..100. */
+function countAt(t) {
+  return 100 * easeOut3(span(t, T.count));
+}
+
+/** Posición de la rueda del cuentakilómetros (0..10) para la cifra `place`. */
+function odometer(c, place) {
+  const unit = Math.pow(10, place);
+  const whole = Math.floor(c / unit);
+  const carry = Math.max(0, (c % unit) - (unit - 1));
+  const v = (whole % 10) + carry;
+  return c >= 100 && place === 2 ? 1 : v;
+}
+
+// El anillo gira en un solo sentido y su velocidad nunca llega a cero: entra despacio
+// cuando caen las primeras tarjetas, deriva lento mientras se arma y acelera en la
+// zambullida hasta el giro en reposo (una ranura de tarjeta cada 0,9 s).
+const YAW_BUILD = 0.16;
+const YAW_RAMP = [T.dive[0], T.idle + 0.45];
+function yawSpeed(t, slot) {
+  if (t <= T.build[0]) return 0;
+  const start = easeOut3(clamp01((t - T.build[0]) / 0.5));
+  const k = easeInOut3(span(t, YAW_RAMP));
+  return start * lerp(YAW_BUILD, slot / 0.9, k);
+}
+function ringYaw(t, slot) {
+  const end = Math.min(t, YAW_RAMP[1]);
+  let yaw = 0;
+  if (end > T.build[0]) {
+    const steps = 48;
+    const a = T.build[0];
+    const h = (end - a) / steps;
+    let acc = yawSpeed(a, slot) + yawSpeed(end, slot);
+    for (let i = 1; i < steps; i++) acc += yawSpeed(a + i * h, slot) * (i % 2 ? 4 : 2);
+    yaw = (acc * h) / 3;
+  }
+  if (t > YAW_RAMP[1]) yaw += (slot / 0.9) * (t - YAW_RAMP[1]);
+  return yaw;
+}
+
+/** Cámara en el instante t. `outside` e `inside` son los dos encuadres. */
+function cameraAt(t, outside, inside) {
+  const pq = span(t, [T.build[0], T.dive[1]]);
+  const pull = lerp(0.86, 1, pq * (2 - pq));
+  const s = easeInOut3(span(t, T.dive));
+  const drop = Math.pow(s, 1.6);
+  return {
+    px: lerp(outside.px * pull, inside.px, s),
+    py: lerp(outside.py * pull, inside.py, drop),
+    pz: lerp(outside.pz * pull, inside.pz, s),
+    tx: lerp(outside.tx, inside.tx, s),
+    ty: lerp(outside.ty, inside.ty, s),
+    tz: lerp(outside.tz, inside.tz, s),
+    vfov: lerp(outside.vfov, inside.vfov, easeInOut3(clamp01((s - 0.5) / 0.5))),
+    roll: lerp(outside.roll, inside.roll, s),
+  };
+}
+// #endregion
+
+const R = 1;
+
+/** Una tarjeta curvada sobre el cilindro, centrada en su propio origen. */
+function cardGeometry(radius, w, h, seg) {
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  for (let j = 0; j <= 1; j++) {
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg - 0.5;
+      const phi = (-u * w) / radius;
+      pos.push(radius * Math.sin(phi), (j - 0.5) * h, radius * Math.cos(phi) - radius);
+      uv.push(u + 0.5, j);
+    }
+  }
+  for (let i = 0; i < seg; i++) {
+    const a = i;
+    const b = i + 1;
+    const c = i + seg + 1;
+    const d = i + seg + 2;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Dibuja una foto en un lienzo 9:16 redondeado (object-fit: cover). */
+function cardCanvas(img) {
+  const W = 432;
+  const H = 768;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  if (!x) return c;
+  const r = 30;
+  x.beginPath();
+  x.moveTo(r, 0);
+  x.arcTo(W, 0, W, H, r);
+  x.arcTo(W, H, 0, H, r);
+  x.arcTo(0, H, 0, 0, r);
+  x.arcTo(0, 0, W, 0, r);
+  x.closePath();
+  x.clip();
+  x.fillStyle = '#1d1b1a';
+  x.fillRect(0, 0, W, H);
+  if (img && img.naturalWidth) {
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const dw = img.naturalWidth * s;
+    const dh = img.naturalHeight * s;
+    x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+  return c;
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const seccion = document.querySelector('[data-solar-hero]');
 if (seccion) arranca(seccion);
 
 function arranca(hero) {
+  const escena = hero.querySelector('.solar-hero-escena');
   const lienzo = hero.querySelector('.hero3d-canvas');
-  // El escenario es lo que se ve; la sección entera es lo que se recorre. El lienzo
-  // se mide contra el primero: contra la segunda pediría tres pantallas y media de
-  // píxeles para enseñar una.
-  const escenario = hero.querySelector('.solar-hero-escena') || hero;
+  const cielo = hero.querySelector('.solar-hero-cielo');
+  const cover = hero.querySelector('.solar-hero-cover');
+  const cargaEl = hero.querySelector('.solar-hero-carga');
+  const digitosEl = hero.querySelector('[data-carga]');
+  const replayEl = hero.querySelector('[data-replay]');
+  const topbarEl = hero.querySelector('.solar-hero-topbar');
+  const barEl = hero.querySelector('.solar-hero-bar');
+  const reveals = Array.from(hero.querySelectorAll('[data-reveal]'));
+  const pilares = Array.from(hero.querySelectorAll('[data-pilar]'));
   if (!lienzo) return;
 
-  const menosMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)');
-  const angosto = window.matchMedia('(max-width: 760px)');
+  const reduced = reducedMotion();
+  const n = Math.max(3, CARDS.length);
+  const slot = (Math.PI * 2) / n;
 
-  let render;
+  // --- columnas del cuentakilómetros (decorativas) ---
+  if (digitosEl) {
+    for (let col = 0; col < 3; col++) {
+      const wrap = document.createElement('span');
+      wrap.className = 'solar-hero-col';
+      const b = document.createElement('b');
+      b.setAttribute('data-c', '');
+      for (let d = 0; d < 11; d++) {
+        const i = document.createElement('i');
+        i.textContent = String(d % 10);
+        b.appendChild(i);
+      }
+      wrap.appendChild(b);
+      digitosEl.appendChild(wrap);
+    }
+    const pct = document.createElement('span');
+    pct.className = 'solar-hero-pct';
+    pct.textContent = '%';
+    digitosEl.appendChild(pct);
+  }
+  const cols = digitosEl ? Array.from(digitosEl.querySelectorAll('[data-c]')) : [];
+  if (cargaEl) cargaEl.hidden = false;
+
+  // --- WebGL ---
+  let built = null;
   try {
-    render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !angosto.matches, alpha: false, powerPreference: 'high-performance' });
-  } catch (error) {
-    // Sin WebGL no se avisa ni se degrada a nada: el hero ya es legible sin la escena.
-    hero.dataset.solarHero = 'sin-webgl';
-    return;
-  }
-
-  const COLORES = {
-    noche0: 0x03060d,
-    noche1: 0x07122a,
-    noche2: 0x0b1f4d,
-    azul: 0x1e4ba8,
-    naranja: 0xff7a1a,
-    ambar: 0xffb547,
-  };
-
-  const escena = new THREE.Scene();
-  escena.background = new THREE.Color(COLORES.noche0);
-  escena.fog = new THREE.Fog(COLORES.noche0, 9, 20);
-
-  const camara = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
-  const MIRA = new THREE.Vector3(1.7, 0.2, 0);
-  const AMBAR = new THREE.Color(COLORES.ambar);
-
-  // ---- El fondo: un degradado de noche, dibujado en un lienzo 2D y usado como
-  // textura. Generarlo en código evita un archivo de imagen más y permite que use
-  // exactamente los hex de la paleta.
-  (() => {
-    const c = document.createElement('canvas');
-    c.width = 2; c.height = 256;
-    const g = c.getContext('2d').createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#03060D');
-    g.addColorStop(0.58, '#07122A');
-    g.addColorStop(1, '#0B1F4D');
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 2, 256);
-    const textura = new THREE.CanvasTexture(c);
-    textura.colorSpace = THREE.SRGBColorSpace;
-    const malla = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 30),
-      new THREE.MeshBasicMaterial({ map: textura, depthWrite: false, fog: false }),
-    );
-    malla.position.set(0, 2, -14);
-    escena.add(malla);
-  })();
-
-  // ---- El sol: un disco emisivo con halo aditivo. El `AdditiveBlending` es el
-  // sustituto honesto del bloom mientras no se vendorice el postprocesado: suma luz
-  // en vez de taparla, que es lo que hace que se lea como brillo y no como mancha.
-  const sol = new THREE.Group();
-  sol.add(new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 32, 24),
-    new THREE.MeshBasicMaterial({ color: COLORES.ambar, fog: false }),
-  ));
-  /* El halo tiene que desvanecerse hacia fuera. Una esfera aditiva no lo hace: suma
-     lo mismo en el centro que en el borde, y lo que se ve es un disco marrón con
-     canto duro sobre el fondo oscuro. Un degradado radial dibujado en un lienzo y
-     puesto en un `Sprite` sí cae a transparente, y además el sprite siempre mira a
-     la cámara, así que no hay que orientarlo. */
-  const halo = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255, 181, 71, 1)');
-    g.addColorStop(0.22, 'rgba(255, 140, 40, .55)');
-    g.addColorStop(0.55, 'rgba(255, 122, 26, .16)');
-    g.addColorStop(1, 'rgba(255, 122, 26, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-    const textura = new THREE.CanvasTexture(c);
-    textura.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: textura, blending: THREE.AdditiveBlending, depthWrite: false,
-      transparent: true, opacity: 0.85, fog: false,
-    }));
-    sprite.scale.setScalar(7.5);
-    sol.add(sprite);
-    return sprite;
-  })();
-  sol.position.set(2.4, -2.4, -7.5);
-  escena.add(sol);
-
-  const luzSol = new THREE.DirectionalLight(COLORES.ambar, 1.4);
-  escena.add(luzSol);
-  escena.add(new THREE.AmbientLight(0x2a3f6b, 2.1));
-  // Relleno frío por el lado opuesto y un contraluz alto: sin ellos las celdas
-  // apagadas no se distinguen del fondo y el arreglo parece una plancha negra.
-  const relleno = new THREE.DirectionalLight(COLORES.azul, 1.5);
-  relleno.position.set(5, 3, 5);
-  escena.add(relleno);
-  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.8);
-  contra.position.set(-3, 6, -2);
-  escena.add(contra);
-
-  // ---- El techo: un plano inclinado, sin textura. Está para dar apoyo y escala al
-  // arreglo; si se nota demasiado, compite con él.
-  const techo = new THREE.Mesh(
-    new THREE.BoxGeometry(7.1, 0.08, 3.9),
-    new THREE.MeshStandardMaterial({ color: 0x132747, roughness: 0.92, metalness: 0.08 }),
-  );
-  techo.material.transparent = true;
-  techo.material.opacity = 0;
-  escena.add(techo);
-
-  // ---- El arreglo de paneles.
-  const COLUMNAS = angosto.matches ? 3 : 4;
-  const FILAS = angosto.matches ? 2 : 3;
-  const ANCHO = 1.5;
-  const ALTO = 0.95;
-  const HUECO = 0.07;
-
-  const arreglo = new THREE.Group();
-  const paneles = [];
-
-  const materialMarco = new THREE.MeshStandardMaterial({ color: 0x9fb0c8, roughness: 0.35, metalness: 0.85 });
-  const lineas = [];
-
-  for (let fila = 0; fila < FILAS; fila += 1) {
-    for (let columna = 0; columna < COLUMNAS; columna += 1) {
-      const panel = new THREE.Group();
-
-      const marco = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.05, ALTO), materialMarco);
-      panel.add(marco);
-
-      // Cada celda lleva su propio material: el encendido en cadena necesita que la
-      // emisión de una sea distinta de la de su vecina.
-      const vidrio = new THREE.MeshStandardMaterial({
-        color: 0x0b1428, roughness: 0.26, metalness: 0.78,
-        emissive: new THREE.Color(COLORES.naranja), emissiveIntensity: 0,
-      });
-      const cara = new THREE.Mesh(new THREE.BoxGeometry(ANCHO - 0.09, 0.04, ALTO - 0.09), vidrio);
-      cara.position.y = 0.02;
-      panel.add(cara);
-
-      const destino = new THREE.Vector3(
-        (columna - (COLUMNAS - 1) / 2) * (ANCHO + HUECO),
-        0,
-        (fila - (FILAS - 1) / 2) * (ALTO + HUECO),
-      );
-      // De dónde viene cada celda antes de montarse. El azar es fijo por celda, no
-      // por cuadro: si se recalculara al dibujar, el arreglo temblaría.
-      const disperso = new THREE.Vector3(
-        destino.x * 3.1 + (Math.random() - 0.5) * 7,
-        (Math.random() - 0.5) * 6.5,
-        destino.z * 3.1 + (Math.random() - 0.5) * 7 - 3,
-      );
-      const giro = new THREE.Euler((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 3.2, (Math.random() - 0.5) * 2.4);
-      panel.position.copy(disperso);
-      arreglo.add(panel);
-      paneles.push({ grupo: panel, vidrio, columna, fila, destino, disperso, giro });
-
-      // Rejilla: líneas finas sobre el vidrio. `LineSegments` en una sola malla por
-      // panel es más barato que una caja por línea.
-      const puntos = [];
-      const mx = (ANCHO - 0.09) / 2;
-      const mz = (ALTO - 0.09) / 2;
-      for (let i = 1; i < 6; i += 1) {
-        const x = -mx + (2 * mx * i) / 6;
-        puntos.push(x, 0.045, -mz, x, 0.045, mz);
-      }
-      for (let i = 1; i < 3; i += 1) {
-        const z = -mz + (2 * mz * i) / 3;
-        puntos.push(-mx, 0.045, z, mx, 0.045, z);
-      }
-      const geoLinea = new THREE.BufferGeometry();
-      geoLinea.setAttribute('position', new THREE.Float32BufferAttribute(puntos, 3));
-      const matLinea = new THREE.LineBasicMaterial({ color: 0x2b4d86, transparent: true, opacity: 0.55 });
-      const rejilla = new THREE.LineSegments(geoLinea, matLinea);
-      panel.add(rejilla);
-      lineas.push(matLinea);
+    const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setClearColor(0x000000, 0);
+    if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 2, 0.02, 60);
+    const ring = new THREE.Group();
+    scene.add(ring);
+    const w = ((2 * Math.PI * R) / n) * 0.9;
+    const h = (w * 16) / 9;
+    const geo = cardGeometry(R, w, h, 18);
+    const meshes = [];
+    const mats = [];
+    for (let k = 0; k < n; k++) {
+      const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0, color: 0xffffff });
+      const m = new THREE.Mesh(geo, mat);
+      const theta = (k / n) * Math.PI * 2;
+      m.position.set(R * Math.sin(theta), 0, R * Math.cos(theta));
+      m.rotation.y = theta;
+      m.visible = false;
+      ring.add(m);
+      meshes.push(m);
+      mats.push(mat);
     }
-  }
-
-  /* Signo positivo: inclina la cara del panel HACIA la cámara. Con -0.58 la normal
-     apuntaba al lado contrario y, con la cámara solo 14° por encima, el arreglo se
-     veía de canto: un paralelogramo negro sin rejilla ni marco. Un panel real se
-     inclina hacia el sol, que aquí está detrás, pero lo que tiene que leerse en un
-     hero es la cara. */
-  const INCLINACION = 0.3;
-  arreglo.rotation.x = INCLINACION;
-  arreglo.position.y = 0.3;
-  techo.rotation.x = INCLINACION;
-  techo.position.y = 0.16;
-
-  // El conjunto, a escala y a la derecha: la mitad izquierda del encuadre es del
-  // titular. A tamaño natural el techo ocupaba el 76 % del ancho visible y se leía
-  // como una plancha negra en vez de como un tejado con paneles.
-  const conjunto = new THREE.Group();
-  conjunto.add(techo, arreglo);
-  conjunto.scale.setScalar(0.62);
-  conjunto.position.set(2.35, 0.1, 0);
-  escena.add(conjunto);
-
-  // ---- La corriente: líneas de energía que bajan desde el arreglo. En móvil no se
-  // crean; es el gasto más fácil de recortar y el que menos se echa en falta.
-  const corriente = angosto.matches ? null : (() => {
-    const CUANTAS = 90;
-    const posiciones = new Float32Array(CUANTAS * 3);
-    const caidas = new Float32Array(CUANTAS);
-    for (let i = 0; i < CUANTAS; i += 1) {
-      posiciones[i * 3] = 1.9 + (Math.random() - 0.5) * 4.2;
-      posiciones[i * 3 + 1] = Math.random() * -2.6;
-      posiciones[i * 3 + 2] = (Math.random() - 0.5) * 3.4;
-      caidas[i] = 0.4 + Math.random() * 0.9;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(posiciones, 3));
-    const mat = new THREE.PointsMaterial({
-      color: COLORES.ambar, size: 0.055, transparent: true, opacity: 0,
-      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
-    });
-    const puntos = new THREE.Points(geo, mat);
-    escena.add(puntos);
-    return { puntos, mat, geo, caidas, CUANTAS };
-  })();
-
-  // ---- Estado del scroll y del puntero.
-  let avance = 0;          // 0 a 1 según el hero cruza la pantalla
-  let ratonX = 0, ratonY = 0;
-  let objetivoX = 0, objetivoY = 0;
-  let visible = true;
-  let pedido = 0;
-  let ultimo = 0;
-
-  function mideAvance() {
-    const caja = hero.getBoundingClientRect();
-    /* El recorrido útil no es la sección entera: el escenario deja de estar fijo
-       cuando al pie de la sección le queda justo una pantalla. Dividiendo por la
-       altura total, el último tramo —la retirada de cámara y la aparición del
-       techo— caía fuera de vista, igual que le pasó a la cadena de encendido el
-       26 de noviembre. Se descuenta la pantalla que ocupa el escenario. */
-    const recorrido = Math.max(1, caja.height - escenario.clientHeight);
-    return Math.min(1, Math.max(0, -caja.top / recorrido));
-  }
-
-  function redimensiona() {
-    const ancho = escenario.clientWidth;
-    const alto = escenario.clientHeight;
-    if (!ancho || !alto) return;
-    render.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    render.setSize(ancho, alto, false);
-    camara.aspect = ancho / alto;
-    camara.updateProjectionMatrix();
-  }
-
-  /* El encendido en cadena.
-   *
-   * Un frente de luz recorre el arreglo en diagonal: las celdas de arriba a la
-   * izquierda se encienden primero y las de abajo a la derecha al final. `frente` es
-   * dónde está ese borde, y `0.45` lo ancho que es —cuanto más estrecho, más se nota
-   * la cadena; cuanto más ancho, más parece que todo sube a la vez—. El 1.35 deja que
-   * el frente salga del arreglo antes de terminar, para que las últimas celdas lleguen
-   * a encenderse del todo. */
-  function brilloDeCelda(panel, progreso) {
-    const diagonal = (panel.columna / Math.max(1, COLUMNAS - 1) + panel.fila / Math.max(1, FILAS - 1)) / 2;
-    const frente = progreso * 1.35 - 0.1;
-    return Math.min(1, Math.max(0, (frente - diagonal) / 0.45));
-  }
-
-  function dibuja(ahora) {
-    pedido = 0;
-    const delta = Math.min(0.05, (ahora - ultimo) / 1000 || 0.016);
-    ultimo = ahora;
-
-    /* Desde el 28 nov 2026 el hero mide varias pantallas y la escena queda fija
-       mientras se recorren: hay sitio para una coreografía entera, como en la
-       referencia que pidió el titular. El 0.55 de antes comprimía todo porque la
-       sección medía una pantalla y la escena se completaba fuera de vista.
-
-       Con movimiento reducido no hay recorrido: se dibuja el estado final una vez,
-       que es la escena montada, encendida y quieta. */
-    const p = menosMovimiento.matches ? 1 : avance;
-    // Cuatro etapas. `tramo` devuelve 0 a 1 dentro de cada una, suavizado en los
-    // extremos para que el paso de una a otra no se note como un tirón.
-    const tramo = (desde, hasta) => {
-      const t = Math.min(1, Math.max(0, (p - desde) / (hasta - desde)));
-      return t * t * (3 - 2 * t);
+    built = {
+      renderer, scene, camera, ring, cards: meshes, mats,
+      dispose: () => {
+        geo.dispose();
+        mats.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+        renderer.dispose();
+      },
     };
-    const montaje = tramo(0.06, 0.52);   // las celdas viajan y se alinean
-    const amanecer = tramo(0.44, 0.82);  // el sol sube y la cadena enciende
-    const retirada = tramo(0.78, 1);     // la cámara se aleja y aparece el techo
+  } catch (error) {
+    built = null;
+  }
+  if (!built) hero.dataset.solarHero = 'sin-webgl';
 
-    // El sol sube desde el horizonte y se vuelve blanco cálido.
-    sol.position.y = -2.4 + amanecer * 4.0;
-    const tono = new THREE.Color(COLORES.naranja).lerp(new THREE.Color(0xfff2d6), amanecer);
-    luzSol.color.copy(tono);
-    luzSol.intensity = 1.1 + amanecer * 1.5;
-    luzSol.position.copy(sol.position).multiplyScalar(1.1);
-    halo.material.opacity = 0.35 + amanecer * 0.6;
-    halo.scale.setScalar(7.5 + amanecer * 2.6);
+  // Al volver dentro de la misma sesión, o sin WebGL, o con movimiento reducido: estado
+  // final de inmediato (texto y CTA legibles), sin la secuencia de entrada.
+  let seen = false;
+  try { seen = sessionStorage.getItem('ps-hero-visto') === '1'; } catch (e) { seen = false; }
+  const skipIntro = seen || !built;
+  const fullIntro = built && !reduced && !skipIntro;
 
-    // El montaje y el encendido. Cada celda llega con un pequeño desfase según su
-    // sitio en el arreglo: todas a la vez parecería una pieza única cayendo.
-    paneles.forEach((panel, i) => {
-      const desfase = (i / Math.max(1, paneles.length - 1)) * 0.22;
-      const t = Math.min(1, Math.max(0, (montaje - desfase) / (1 - desfase)));
-      const suave = t * t * (3 - 2 * t);
-      panel.grupo.position.lerpVectors(panel.disperso, panel.destino, suave);
-      panel.grupo.rotation.set(panel.giro.x * (1 - suave), panel.giro.y * (1 - suave), panel.giro.z * (1 - suave));
-      const brillo = brilloDeCelda(panel, amanecer) * suave;
-      // Tope en 0.9 y no en 1.25: a plena emisión la celda se vuelve un rectángulo
-      // naranja liso y se pierde la rejilla, que es lo que la hace parecer un panel.
-      panel.vidrio.emissiveIntensity = brillo * 0.9;
-      panel.vidrio.emissive.setHex(COLORES.naranja).lerp(AMBAR, brillo);
-    });
-    lineas.forEach(linea => { linea.opacity = (0.4 + amanecer * 0.5) * montaje; });
+  // --- medidas y encuadres ---
+  let W = 1, H = 1, navH = 56, barH = 160;
+  const measure = () => {
+    const r = hero.getBoundingClientRect();
+    W = Math.max(1, r.width);
+    H = Math.max(1, r.height);
+    navH = topbarEl ? Math.round(topbarEl.offsetHeight + 8) : Math.round(Math.min(72, Math.max(46, H * 0.09)));
+    barH = barEl ? Math.round(barEl.offsetHeight + 24) : Math.round(Math.min(260, Math.max(150, H * 0.26)));
+    if (built) {
+      built.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      built.renderer.setSize(W, H, false);
+      built.camera.aspect = W / H;
+    }
+  };
+  measure();
 
-    // La corriente baja; aparece solo cuando ya hay algo encendido.
-    if (corriente) {
-      const pos = corriente.geo.attributes.position;
-      for (let i = 0; i < corriente.CUANTAS; i += 1) {
-        let y = pos.getY(i) - corriente.caidas[i] * delta * (0.6 + p * 1.8);
-        if (y < -3.2) y = 0.6;
-        pos.setY(i, y);
+  const framings = () => {
+    const aspect = W / H;
+    const frac = aspect > 1.2 ? 0.5 : aspect > 0.8 ? 0.66 : 0.8;
+    const vfovOut = 30;
+    const tv = Math.tan(((vfovOut / 2) * Math.PI) / 180);
+    const halfW = (2 * R) / frac / 2;
+    let D = halfW / (aspect * tv);
+    D = Math.max(D, (R * 1.35) / tv);
+    const el = (37 * Math.PI) / 180;
+    const outside = { px: 0, py: D * Math.sin(el), pz: D * Math.cos(el), tx: aspect > 1.2 ? 0.1 : 0, ty: -0.04, tz: 0, vfov: vfovOut, roll: 0.13 };
+    const insetH = Math.max(1, H - navH - barH);
+    const insetAspect = W / insetH;
+    const hfov = 128;
+    const th = Math.tan(((hfov / 2) * Math.PI) / 180);
+    const tvIn = Math.min(th / Math.max(0.3, insetAspect), 0.85);
+    const vInFull = (2 * Math.atan(tvIn * (H / insetH)) * 180) / Math.PI;
+    const inside = { px: 0, py: 0, pz: 0.12 * R, tx: 0, ty: 0, tz: -R, vfov: Math.min(160, vInFull), roll: 0 };
+    return { outside, inside };
+  };
+  let frame = framings();
+
+  // --- cargar imágenes, luego arrancar el reloj ---
+  let alive = true;
+  let ready = false;
+  let start = -1;
+  const skyImg = loadImage(BASE + 'casa-blanca-placas-atardecer.webp');
+  const cardImgs = CARDS.map(loadImage);
+  const cap = new Promise((r) => setTimeout(() => r(null), 5000));
+  Promise.race([Promise.all([skyImg, ...cardImgs]), cap]).then(async () => {
+    if (!alive) return;
+    if (built) {
+      const maxAniso = built.renderer.capabilities.getMaxAnisotropy();
+      for (let k = 0; k < n; k++) {
+        const img = await Promise.race([cardImgs[k % cardImgs.length], Promise.resolve(null)]);
+        const tex = new THREE.CanvasTexture(cardCanvas(img));
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, maxAniso);
+        built.mats[k].map = tex;
+        built.mats[k].needsUpdate = true;
       }
-      pos.needsUpdate = true;
-      corriente.mat.opacity = Math.max(0, amanecer - 0.25) * 0.9;
     }
-
-    // Reposo: el arreglo sigue al ratón ±6°, y el scroll hace el dolly y el giro.
-    if (!menosMovimiento.matches && punteroFino.matches) {
-      ratonX += (objetivoX - ratonX) * Math.min(1, delta * 4);
-      ratonY += (objetivoY - ratonY) * Math.min(1, delta * 4);
-    }
-    const SEIS_GRADOS = 0.1047;
-    conjunto.rotation.y = ratonX * SEIS_GRADOS + montaje * 0.22 + retirada * 0.3;
-    arreglo.rotation.x = INCLINACION + ratonY * SEIS_GRADOS * 0.5;
-    techo.rotation.x = arreglo.rotation.x;
-
-    /* El recorrido de cámara. Empieza lejos y bajo, mirando las celdas sueltas;
-       sube al picado que enseña la rejilla mientras se montan; y al final se retira
-       y se alza, que es cuando aparece el techo debajo y se entiende dónde está
-       todo. El picado nunca pasa de unos 40°: más y el arreglo se aplana en un
-       rectángulo sin relieve. */
-    camara.position.set(
-      -0.4 + Math.sin(p * 0.9) * 2.2 - retirada * 0.8,
-      3.2 + montaje * 1.9 + retirada * 1.6,
-      9.2 - montaje * 2.9 + retirada * 3.4,
-    );
-    techo.material.opacity = retirada * 0.85;
-    techo.position.y = 0.16 - (1 - retirada) * 1.2;
-    camara.lookAt(MIRA);
-
-    render.render(escena, camara);
-    if (visible && !menosMovimiento.matches) pide();
-  }
-
-  function pide() {
-    if (!pedido) pedido = window.requestAnimationFrame(dibuja);
-  }
-
-  function alScrollear() {
-    avance = mideAvance();
-    if (visible) pide();
-  }
-
-  // Fuera de pantalla no se dibuja: es el hero, así que en cuanto el visitante baja
-  // un poco el bucle para solo.
-  const mirilla = new IntersectionObserver(entradas => {
-    visible = entradas[0].isIntersecting;
-    if (visible) { alScrollear(); }
-    else if (pedido) { window.cancelAnimationFrame(pedido); pedido = 0; }
-  }, { threshold: 0 });
-  mirilla.observe(hero);
-
-  window.addEventListener('scroll', alScrollear, { passive: true });
-  window.addEventListener('resize', () => { redimensiona(); pide(); }, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { if (visible) pide(); }
-    else if (pedido) { window.cancelAnimationFrame(pedido); pedido = 0; }
+    ready = true;
+    start = performance.now() - (skipIntro ? T.end * 1000 : 0);
+    if (fullIntro) { try { sessionStorage.setItem('ps-hero-visto', '1'); } catch (e) {} }
+    kick();
   });
 
-  if (punteroFino.matches) {
-    hero.addEventListener('pointermove', evento => {
-      const caja = hero.getBoundingClientRect();
-      objetivoX = ((evento.clientX - caja.left) / caja.width - 0.5) * 2;
-      objetivoY = ((evento.clientY - caja.top) / caja.height - 0.5) * 2;
-      pide();
-    }, { passive: true });
+  // --- arrastre para girar ---
+  let drag = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
+  const onDown = (e) => {
+    if (reduced || !built || clock() < T.idle) return;
+    dragging = true; lastX = e.clientX; lastT = performance.now(); vel = 0;
+    escena.setPointerCapture(e.pointerId);
+    escena.setAttribute('data-drag', '');
+  };
+  const onMove = (e) => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dx = e.clientX - lastX;
+    const d = (dx / Math.max(320, W)) * 2.4;
+    drag += d;
+    vel = d / Math.max(8, now - lastT);
+    lastX = e.clientX; lastT = now;
+  };
+  const onUp = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    escena.removeAttribute('data-drag');
+    if (escena.hasPointerCapture(e.pointerId)) escena.releasePointerCapture(e.pointerId);
+  };
+  escena.addEventListener('pointerdown', onDown);
+  escena.addEventListener('pointermove', onMove);
+  escena.addEventListener('pointerup', onUp);
+  escena.addEventListener('pointercancel', onUp);
+
+  // --- el reloj único ---
+  const clock = () => {
+    if (!ready) return 0;
+    if (reduced) return T.end + 2;
+    return (performance.now() - start) / 1000;
+  };
+
+  // --- estado final para la ruta de fallback (una sola vez) ---
+  const settleStatic = () => {
+    reveals.forEach((el) => { el.style.opacity = '1'; el.style.transform = 'none'; });
+    pilares.forEach((el) => { el.style.opacity = '1'; el.style.transform = 'none'; });
+    if (cargaEl) { cargaEl.style.opacity = '0'; cargaEl.style.visibility = 'hidden'; }
+  };
+  if (!fullIntro) settleStatic();
+
+  let raf = 0, visible = true, lastFrame = performance.now();
+  const draw = () => {
+    raf = 0;
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    const t = clock();
+
+    if (cols.length && cargaEl) {
+      const c = countAt(t);
+      const rise = easeOut3(span(t, T.countRise));
+      const out = span(t, T.countOut);
+      cargaEl.style.opacity = (rise * (1 - out)).toFixed(3);
+      cargaEl.style.transform = 'translateY(' + ((1 - rise) * 40 + out * -12).toFixed(1) + 'px)';
+      cargaEl.style.visibility = out >= 1 || t <= 0 ? 'hidden' : 'visible';
+      cols.forEach((el, i) => {
+        el.style.transform = 'translateY(' + (-odometer(c, 2 - i) * (100 / 11)).toFixed(3) + '%)';
+      });
+    }
+
+    // cielo y velo oscuro
+    const skyK = easeOut3(span(t, T.sky));
+    if (cielo) cielo.style.opacity = skyK.toFixed(3);
+    if (cover) cover.style.opacity = (1 - skyK).toFixed(3);
+
+    // la página enmarca la escena
+    const fk = easeOut3(span(t, T.frame));
+    const side = Math.round(lerp(0, W <= 720 ? 8 : 12, fk));
+    escena.style.clipPath =
+      'inset(' + lerp(0, navH, fk).toFixed(1) + 'px ' + side + 'px ' + lerp(0, barH, fk).toFixed(1) + 'px ' + side + 'px round ' + lerp(0, 14, fk).toFixed(1) + 'px)';
+    if (built && t >= T.idle && !reduced) escena.setAttribute('data-live', '');
+    else escena.removeAttribute('data-live');
+
+    if (fullIntro) {
+      reveals.forEach((el, i) => {
+        const a = T.reveal[0] + i * 0.12;
+        const p = easeOut3(span(t, [a, a + 0.35]));
+        el.style.opacity = p.toFixed(3);
+        el.style.transform = 'translateY(' + ((1 - p) * 18).toFixed(1) + 'px)';
+      });
+      pilares.forEach((el, i) => {
+        const a = T.pillars[0] + i * 0.1;
+        const p = easeOut3(span(t, [a, a + 0.35]));
+        el.style.opacity = p.toFixed(3);
+        el.style.transform = 'translateY(' + ((1 - p) * 12).toFixed(1) + 'px)';
+      });
+    }
+
+    // Reproducir: aparece una vez que la secuencia llega al reposo.
+    if (replayEl) replayEl.hidden = !(built && !reduced && t >= T.idle);
+
+    // 3D
+    if (built) {
+      const { renderer, scene, camera, ring, cards: meshes, mats } = built;
+      if (!dragging) {
+        drag += vel * dt * 1000;
+        vel *= Math.pow(0.0025, dt);
+      }
+      ring.rotation.y = ringYaw(reduced ? 0 : t, slot) + drag;
+      const cam = cameraAt(t, frame.outside, frame.inside);
+      ring.rotation.z = cam.roll;
+      camera.fov = cam.vfov;
+      camera.position.set(cam.px, cam.py, cam.pz);
+      camera.lookAt(cam.tx, cam.ty, cam.tz);
+      const centre = lerp(H / 2, (navH + (H - barH)) / 2, fk);
+      camera.setViewOffset(W, H, 0, H / 2 - centre, W, H);
+      camera.updateProjectionMatrix();
+      for (let k = 0; k < meshes.length; k++) {
+        const p = cardShown(t, k, meshes.length);
+        const m = meshes[k];
+        m.visible = p > 0;
+        if (!m.visible) continue;
+        const s = lerp(0.55, 1, easeOutBack(p));
+        m.scale.set(s, s, s);
+        m.rotation.x = 0;
+        m.rotation.z = (1 - easeOut3(p)) * -0.32;
+        mats[k].opacity = Math.min(1, p * 3);
+        m.position.y = (1 - easeOut3(p)) * -0.08;
+      }
+      renderer.render(scene, camera);
+    }
+
+    const moving = !reduced && (t < T.end + 1 || dragging || Math.abs(vel) > 1e-5 || t >= T.idle);
+    if (visible && (moving || !ready)) raf = requestAnimationFrame(draw);
+  };
+
+  const kick = () => {
+    if (!raf && visible) {
+      lastFrame = performance.now();
+      raf = requestAnimationFrame(draw);
+    }
+  };
+  kick();
+
+  // Reproducir reinicia el reloj a la secuencia completa.
+  if (replayEl) {
+    replayEl.addEventListener('click', () => {
+      if (reduced || !built) return;
+      drag = 0; vel = 0;
+      start = performance.now();
+      kick();
+    });
   }
 
-  menosMovimiento.addEventListener?.('change', () => { avance = mideAvance(); pide(); });
+  const ro = new ResizeObserver(() => {
+    measure();
+    frame = framings();
+    if (!raf) draw();
+  });
+  ro.observe(hero);
+  const io = new IntersectionObserver((es) => {
+    visible = es.some((e) => e.isIntersecting);
+    if (visible) kick();
+  });
+  io.observe(hero);
 
-  redimensiona();
-  avance = mideAvance();
-  hero.dataset.solarHero = 'activo';
-  pide();
+  if (built && ready === false) {
+    // nada: el reloj arranca cuando terminan de cargar las imágenes
+  }
+
+  // Limpieza si la sección se retira del documento.
+  window.addEventListener('pagehide', () => {
+    alive = false;
+    if (raf) cancelAnimationFrame(raf);
+    ro.disconnect();
+    io.disconnect();
+    escena.removeEventListener('pointerdown', onDown);
+    escena.removeEventListener('pointermove', onMove);
+    escena.removeEventListener('pointerup', onUp);
+    escena.removeEventListener('pointercancel', onUp);
+    if (built) built.dispose();
+  }, { once: true });
 }
