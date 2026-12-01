@@ -30,21 +30,23 @@ import * as THREE from '/static/assets/vendor/three/three.module.min.js';
 
 const BASE = '/static/assets/power-solar/';
 // Solo producto e instalación reales del catálogo; ni fotos externas ni inventadas.
+// Orden deliberado: alterna macro/producto con escenas (casa, noche, atardecer) para
+// un ritmo de "ecosistema" al girar el anillo. Todas son fotos reales del repo.
 const CARDS = [
-  'casa-blanca-placas-atardecer.webp',
-  'techo-placas-negras-perfil-bajo.webp',
   'placas-negras-techo-tejas.webp',
-  'sistema-completo-placas-powerwall.webp',
-  'casa-iluminada-tormenta-noche.webp',
-  'placa-solar-negra-producto.webp',
+  'casa-blanca-placas-atardecer.webp',
   'placa-esquina-faldon-macro.webp',
-  'placas-borde-tejas-macro.webp',
-  'placas-union-faldon-macro.webp',
-  'borde-placa-perfil-bajo-tejas.webp',
+  'sistema-completo-placas-powerwall.webp',
   'techo-paneles-solares-hd.webp',
-  'casa-placas-baterias-garaje.webp',
+  'casa-iluminada-tormenta-noche.webp',
+  'placas-borde-tejas-macro.webp',
   'residencia-paneles-puerto-rico.jpg',
+  'placa-solar-negra-producto.webp',
+  'techo-placas-negras-perfil-bajo.webp',
+  'casa-placas-baterias-garaje.webp',
+  'placas-union-faldon-macro.webp',
   'paneles-solares-edificio-comercial-puerto-rico.jpg',
+  'borde-placa-perfil-bajo-tejas.webp',
 ].map((f) => BASE + f);
 
 // #region timeline — funciones puras, portadas del componente de referencia.
@@ -284,7 +286,7 @@ function arranca(hero) {
     const camera = new THREE.PerspectiveCamera(30, 2, 0.02, 60);
     const ring = new THREE.Group();
     scene.add(ring);
-    const w = ((2 * Math.PI * R) / n) * 0.9;
+    const w = ((2 * Math.PI * R) / n) * 0.94;
     const h = (w * 16) / 9;
     const geo = cardGeometry(R, w, h, 18);
     const meshes = [];
@@ -350,9 +352,11 @@ function arranca(hero) {
     const insetAspect = W / insetH;
     const hfov = 128;
     const th = Math.tan(((hfov / 2) * Math.PI) / 180);
-    const tvIn = Math.min(th / Math.max(0.3, insetAspect), 0.85);
+    const tvIn = Math.min(th / Math.max(0.3, insetAspect), 0.92);
     const vInFull = (2 * Math.atan(tvIn * (H / insetH)) * 180) / Math.PI;
-    const inside = { px: 0, py: 0, pz: 0.12 * R, tx: 0, ty: 0, tz: -R, vfov: Math.min(160, vInFull), roll: 0 };
+    // Más dentro del anillo: la cámara se acerca al centro y abre más el objetivo, así
+    // las tarjetas del borde quedan grandes y curvadas y la del fondo pequeña.
+    const inside = { px: 0, py: 0, pz: 0.05 * R, tx: 0, ty: 0, tz: -R, vfov: Math.min(172, vInFull), roll: 0 };
     return { outside, inside };
   };
   let frame = framings();
