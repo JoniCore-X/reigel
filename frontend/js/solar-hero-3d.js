@@ -195,9 +195,7 @@ function cardGeometry(radius, w, h, seg) {
 }
 
 /** Dibuja una foto en un lienzo 9:16 redondeado (object-fit: cover). */
-function cardCanvas(img) {
-  const W = 540;
-  const H = 960;
+function cardCanvas(img, W, H) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -254,8 +252,16 @@ function arranca(hero) {
   if (!lienzo) return;
 
   const reduced = reducedMotion();
-  const n = Math.max(3, CARDS.length);
+  // Adaptación por dispositivo (brief §14): no se encoge el desktop. En teléfonos el
+  // anillo lleva menos tarjetas (menos texturas y menos descargas; además salen más
+  // grandes porque el ancho de cada una es 2πR/n) y la textura es más pequeña.
+  const narrow = window.matchMedia('(max-width: 720px)').matches;
+  const MOBILE_PICK = [0, 1, 3, 4, 5, 7, 10, 12]; // 8 de 14, conservando el ritmo
+  const activeCards = narrow ? MOBILE_PICK.map((i) => CARDS[i]) : CARDS;
+  const n = Math.max(3, activeCards.length);
   const slot = (Math.PI * 2) / n;
+  const TEX_W = narrow ? 432 : 540;
+  const TEX_H = narrow ? 768 : 960;
 
   // --- columnas del cuentakilómetros (decorativas) ---
   if (digitosEl) {
@@ -283,7 +289,7 @@ function arranca(hero) {
   // --- WebGL ---
   let built = null;
   try {
-    const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !narrow, alpha: true, powerPreference: 'high-performance' });
     renderer.setClearColor(0x000000, 0);
     if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
@@ -335,7 +341,7 @@ function arranca(hero) {
     navH = topbarEl ? Math.round(topbarEl.offsetHeight + 8) : Math.round(Math.min(72, Math.max(46, H * 0.09)));
     barH = barEl ? Math.round(barEl.offsetHeight + 24) : Math.round(Math.min(260, Math.max(150, H * 0.26)));
     if (built) {
-      built.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      built.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.75 : 2));
       built.renderer.setSize(W, H, false);
       built.camera.aspect = W / H;
     }
@@ -370,7 +376,7 @@ function arranca(hero) {
   let ready = false;
   let start = -1;
   // El cielo es un degradado CSS (`.solar-hero-cielo`): aquí solo se cargan las tarjetas.
-  const cardImgs = CARDS.map(loadImage);
+  const cardImgs = activeCards.map(loadImage);
   const cap = new Promise((r) => setTimeout(() => r(null), 5000));
   Promise.race([Promise.all(cardImgs), cap]).then(async () => {
     if (!alive) return;
@@ -378,7 +384,7 @@ function arranca(hero) {
       const maxAniso = built.renderer.capabilities.getMaxAnisotropy();
       for (let k = 0; k < n; k++) {
         const img = await Promise.race([cardImgs[k % cardImgs.length], Promise.resolve(null)]);
-        const tex = new THREE.CanvasTexture(cardCanvas(img));
+        const tex = new THREE.CanvasTexture(cardCanvas(img, TEX_W, TEX_H));
         if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = Math.min(8, maxAniso);
         built.mats[k].map = tex;
