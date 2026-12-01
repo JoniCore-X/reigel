@@ -46,14 +46,15 @@ STATIC_CSS = frozenset({
     "public-shell", "reigel-loader", "site-loader", "solar-theme", "styles", "system-showcase",
     "tesla-experience", "theme-switch", "uiverse-components",
     "display-type", "scroll-cinema", "solar-hero", "scene-backdrop", "public-dark",
+    "spectral-placas",
 })
 STATIC_JS = frozenset({
     "chat", "corporate", "depth-3d", "energy-scene", "header-menu", "ia", "launcher-yield",
     "panel-mount", "public-intents", "reigel-loader", "site-loader", "system-showcase",
-    "tesla-experience", "theme", "solar-hero-3d", "scene-backdrop",
+    "tesla-experience", "theme", "solar-hero-3d", "scene-backdrop", "spectral-placas",
 })
 CONVERSATION = r"[0-9a-f]{32}"
-RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
+RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema|anillo)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
 RE_CSS = re.compile(r"/static/css/([a-z0-9-]+)\.css")
 RE_JS = re.compile(r"/static/js/([a-z0-9-]+)\.js")
 RE_CONVERSATION = re.compile(rf"/api/ia/conversations/{CONVERSATION}")
