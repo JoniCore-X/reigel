@@ -29,25 +29,27 @@
 import * as THREE from '/static/assets/vendor/three/three.module.min.js';
 
 const BASE = '/static/assets/power-solar/';
-// Solo producto e instalación reales del catálogo; ni fotos externas ni inventadas.
-// Orden deliberado: alterna macro/producto con escenas (casa, noche, atardecer) para
-// un ritmo de "ecosistema" al girar el anillo. Todas son fotos reales del repo.
+// Recortes verticales 9:16 preparados por `scripts/preparar_anillo.py` a partir de las
+// fotos reales del repo (producto/instalación; ni externas ni inventadas). Pesan 0,70 MB
+// las 14 frente a 2,24 MB de las originales, y evitan el recorte a lo ancho en runtime.
+// Orden deliberado: alterna macro/producto con escenas (casa, noche, atardecer) para un
+// ritmo de "ecosistema" al girar el anillo.
 const CARDS = [
-  'placas-negras-techo-tejas.webp',
-  'casa-blanca-placas-atardecer.webp',
-  'placa-esquina-faldon-macro.webp',
-  'sistema-completo-placas-powerwall.webp',
-  'techo-paneles-solares-hd.webp',
-  'casa-iluminada-tormenta-noche.webp',
-  'placas-borde-tejas-macro.webp',
-  'residencia-paneles-puerto-rico.jpg',
-  'placa-solar-negra-producto.webp',
-  'techo-placas-negras-perfil-bajo.webp',
-  'casa-placas-baterias-garaje.webp',
-  'placas-union-faldon-macro.webp',
-  'paneles-solares-edificio-comercial-puerto-rico.jpg',
-  'borde-placa-perfil-bajo-tejas.webp',
-].map((f) => BASE + f);
+  'placas-negras-techo-tejas',
+  'casa-blanca-placas-atardecer',
+  'placa-esquina-faldon-macro',
+  'sistema-completo-placas-powerwall',
+  'techo-paneles-solares-hd',
+  'casa-iluminada-tormenta-noche',
+  'placas-borde-tejas-macro',
+  'residencia-paneles-puerto-rico',
+  'placa-solar-negra-producto',
+  'techo-placas-negras-perfil-bajo',
+  'casa-placas-baterias-garaje',
+  'placas-union-faldon-macro',
+  'paneles-solares-edificio-comercial-puerto-rico',
+  'borde-placa-perfil-bajo-tejas',
+].map((f) => BASE + 'anillo/' + f + '.webp');
 
 // #region timeline — funciones puras, portadas del componente de referencia.
 // Segundos desde que las imágenes están listas. Leídos de la referencia a 60 fps.
@@ -118,14 +120,16 @@ function odometer(c, place) {
 
 // El anillo gira en un solo sentido y su velocidad nunca llega a cero: entra despacio
 // cuando caen las primeras tarjetas, deriva lento mientras se arma y acelera en la
-// zambullida hasta el giro en reposo (una ranura de tarjeta cada 0,9 s).
+// zambullida hasta el giro en reposo (una ranura de tarjeta cada 1,3 s: con las
+// tarjetas grandes del encuadre interior, calmado se ve más premium que veloz).
+const IDLE_SLOT_SECONDS = 1.3;
 const YAW_BUILD = 0.16;
 const YAW_RAMP = [T.dive[0], T.idle + 0.45];
 function yawSpeed(t, slot) {
   if (t <= T.build[0]) return 0;
   const start = easeOut3(clamp01((t - T.build[0]) / 0.5));
   const k = easeInOut3(span(t, YAW_RAMP));
-  return start * lerp(YAW_BUILD, slot / 0.9, k);
+  return start * lerp(YAW_BUILD, slot / IDLE_SLOT_SECONDS, k);
 }
 function ringYaw(t, slot) {
   const end = Math.min(t, YAW_RAMP[1]);
@@ -138,7 +142,7 @@ function ringYaw(t, slot) {
     for (let i = 1; i < steps; i++) acc += yawSpeed(a + i * h, slot) * (i % 2 ? 4 : 2);
     yaw = (acc * h) / 3;
   }
-  if (t > YAW_RAMP[1]) yaw += (slot / 0.9) * (t - YAW_RAMP[1]);
+  if (t > YAW_RAMP[1]) yaw += (slot / IDLE_SLOT_SECONDS) * (t - YAW_RAMP[1]);
   return yaw;
 }
 
@@ -192,8 +196,8 @@ function cardGeometry(radius, w, h, seg) {
 
 /** Dibuja una foto en un lienzo 9:16 redondeado (object-fit: cover). */
 function cardCanvas(img) {
-  const W = 432;
-  const H = 768;
+  const W = 540;
+  const H = 960;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -365,10 +369,10 @@ function arranca(hero) {
   let alive = true;
   let ready = false;
   let start = -1;
-  const skyImg = loadImage(BASE + 'casa-blanca-placas-atardecer.webp');
+  // El cielo es un degradado CSS (`.solar-hero-cielo`): aquí solo se cargan las tarjetas.
   const cardImgs = CARDS.map(loadImage);
   const cap = new Promise((r) => setTimeout(() => r(null), 5000));
-  Promise.race([Promise.all([skyImg, ...cardImgs]), cap]).then(async () => {
+  Promise.race([Promise.all(cardImgs), cap]).then(async () => {
     if (!alive) return;
     if (built) {
       const maxAniso = built.renderer.capabilities.getMaxAnisotropy();
