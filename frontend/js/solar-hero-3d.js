@@ -35,19 +35,16 @@ const BASE = '/static/assets/power-solar/';
 // Orden deliberado: alterna macro/producto con escenas (casa, noche, atardecer) para un
 // ritmo de "ecosistema" al girar el anillo.
 const CARDS = [
-  'placas-negras-techo-tejas',
   'casa-blanca-placas-atardecer',
   'placa-esquina-faldon-macro',
   'sistema-completo-placas-powerwall',
-  'techo-paneles-solares-hd',
   'casa-iluminada-tormenta-noche',
   'placas-borde-tejas-macro',
-  'residencia-paneles-puerto-rico',
-  'placa-solar-negra-producto',
-  'techo-placas-negras-perfil-bajo',
+  'techo-paneles-solares-hd',
+  'representante-power-solar',
   'casa-placas-baterias-garaje',
   'placas-union-faldon-macro',
-  'paneles-solares-edificio-comercial-puerto-rico',
+  'techo-placas-negras-perfil-bajo',
   'borde-placa-perfil-bajo-tejas',
 ].map((f) => BASE + 'anillo/' + f + '.webp');
 
@@ -122,7 +119,7 @@ function odometer(c, place) {
 // cuando caen las primeras tarjetas, deriva lento mientras se arma y acelera en la
 // zambullida hasta el giro en reposo (una ranura de tarjeta cada 1,3 s: con las
 // tarjetas grandes del encuadre interior, calmado se ve más premium que veloz).
-const IDLE_SLOT_SECONDS = 1.3;
+const IDLE_SLOT_SECONDS = 1.7;
 const YAW_BUILD = 0.16;
 const YAW_RAMP = [T.dive[0], T.idle + 0.45];
 function yawSpeed(t, slot) {
@@ -256,12 +253,12 @@ function arranca(hero) {
   // anillo lleva menos tarjetas (menos texturas y menos descargas; además salen más
   // grandes porque el ancho de cada una es 2πR/n) y la textura es más pequeña.
   const narrow = window.matchMedia('(max-width: 720px)').matches;
-  const MOBILE_PICK = [0, 1, 3, 4, 5, 7, 10, 12]; // 8 de 14, conservando el ritmo
+  const MOBILE_PICK = [0, 1, 2, 4, 5, 7, 8, 10]; // 8 de 11, conservando el ritmo
   const activeCards = narrow ? MOBILE_PICK.map((i) => CARDS[i]) : CARDS;
   const n = Math.max(3, activeCards.length);
   const slot = (Math.PI * 2) / n;
-  const TEX_W = narrow ? 432 : 540;
-  const TEX_H = narrow ? 768 : 960;
+  const TEX_W = narrow ? 432 : 648;
+  const TEX_H = narrow ? 768 : 1152;
 
   // --- columnas del cuentakilómetros (decorativas) ---
   if (digitosEl) {
@@ -507,16 +504,26 @@ function arranca(hero) {
       const centre = lerp(H / 2, (navH + (H - barH)) / 2, fk);
       camera.setViewOffset(W, H, 0, H / 2 - centre, W, H);
       camera.updateProjectionMatrix();
+      // Animación mixta: al giro se le suma una "presentación por turnos". Tras la
+      // intro, la tarjeta que pasa por el frente se agranda y se ilumina mientras las
+      // demás se atenúan; como el anillo gira, cada imagen tiene su turno al frente.
+      const present = easeOut3(clamp01((t - T.idle) / 1.2));
       for (let k = 0; k < meshes.length; k++) {
         const p = cardShown(t, k, meshes.length);
         const m = meshes[k];
         m.visible = p > 0;
         if (!m.visible) continue;
-        const s = lerp(0.55, 1, easeOutBack(p));
+        // Cercanía al frente (1 = justo de frente a la cámara), con el arrastre incluido.
+        const worldAngle = (k / meshes.length) * Math.PI * 2 + ring.rotation.y;
+        const front = clamp01((Math.cos(worldAngle) - 0.55) / 0.45);
+        const highlight = 1 + 0.22 * front * present;
+        const bright = lerp(lerp(1, 0.6, present), 1, front);
+        const s = lerp(0.55, 1, easeOutBack(p)) * highlight;
         m.scale.set(s, s, s);
         m.rotation.x = 0;
         m.rotation.z = (1 - easeOut3(p)) * -0.32;
         mats[k].opacity = Math.min(1, p * 3);
+        mats[k].color.setScalar(bright);
         m.position.y = (1 - easeOut3(p)) * -0.08;
       }
       renderer.render(scene, camera);

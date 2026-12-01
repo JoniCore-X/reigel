@@ -19,27 +19,29 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "frontend" / "assets" / "power-solar"
 OUT = SRC / "anillo"
 
-# Mismo orden curado que `solar-hero-3d.js`. Solo producto/instalación reales.
+# Mismo orden curado que `solar-hero-3d.js`. Solo producto/instalación reales, y solo
+# fuentes de resolución suficiente (se descartaron cuatro de <=600px: se veían borrosas
+# al recortarlas a vertical). El sitio oficial de Power Solar no tenía más fotos de
+# instalación usables —su única foto es un banner de 1200x450 y los productos son
+# miniaturas de 340px—, así que se suma un asset de alta resolución del repo que no se
+# usaba: el retrato del representante.
 CARDS = [
-    "placas-negras-techo-tejas.webp",
     "casa-blanca-placas-atardecer.webp",
     "placa-esquina-faldon-macro.webp",
     "sistema-completo-placas-powerwall.webp",
-    "techo-paneles-solares-hd.webp",
     "casa-iluminada-tormenta-noche.webp",
     "placas-borde-tejas-macro.webp",
-    "residencia-paneles-puerto-rico.jpg",
-    "placa-solar-negra-producto.webp",
-    "techo-placas-negras-perfil-bajo.webp",
+    "techo-paneles-solares-hd.webp",
+    "representante-power-solar.png",
     "casa-placas-baterias-garaje.webp",
     "placas-union-faldon-macro.webp",
-    "paneles-solares-edificio-comercial-puerto-rico.jpg",
+    "techo-placas-negras-perfil-bajo.webp",
     "borde-placa-perfil-bajo-tejas.webp",
 ]
 
-TARGET_W = 540
-TARGET_H = 960  # 9:16 vertical
-QUALITY = 80
+TARGET_W = 720
+TARGET_H = 1280  # 9:16 vertical, más nítido que antes (era 540x960)
+QUALITY = 85
 
 
 def cover_crop(img: Image.Image, w: int, h: int) -> Image.Image:
