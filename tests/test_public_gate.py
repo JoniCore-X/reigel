@@ -25,7 +25,7 @@ def test_gate_pages_match_the_app_public_pages():
     ("GET", "/static/assets/power-solar/panel-mount/base-foot.webp"),
     ("GET", "/api/ia/bootstrap"), ("GET", "/api/ia/status"), ("GET", "/api/ia/conversations?q=techo"),
     ("GET", f"/api/ia/suggestions?conversation_id={CID}&seen=a%2Cb"), ("GET", f"/api/ia/conversations/{CID}"),
-    ("POST", "/api/ia/conversations"), ("POST", f"/api/ia/conversations/{CID}/messages"),
+    ("POST", "/api/ia/conversations"), ("POST", "/api/ia/orientacion"), ("POST", f"/api/ia/conversations/{CID}/messages"),
     ("PATCH", f"/api/ia/conversations/{CID}"), ("DELETE", f"/api/ia/conversations/{CID}"),
     ("POST", f"/api/ia/conversations/{CID}/attachments"), ("DELETE", f"/api/ia/conversations/{CID}/attachments/{CID}"),
 ])

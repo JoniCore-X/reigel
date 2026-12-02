@@ -123,7 +123,7 @@ def decide(method: str, target: str) -> bool:
     if query:
         return False
     if method == "POST":
-        return path == "/api/ia/conversations" or bool(RE_MESSAGES.fullmatch(path) or RE_ATTACH.fullmatch(path))
+        return path in {"/api/ia/conversations", "/api/ia/orientacion"} or bool(RE_MESSAGES.fullmatch(path) or RE_ATTACH.fullmatch(path))
     if method == "DELETE" and RE_ATTACHMENT.fullmatch(path):
         # Remove a document attached but not sent yet.
         return True

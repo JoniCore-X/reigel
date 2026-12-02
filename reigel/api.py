@@ -755,6 +755,21 @@ def create_app(db_path=None, *, load_env=None):
         owner, _ = ia_owner(request)
         return {"conversation": app.state.ia.create(owner)}
 
+    @app.post("/api/ia/orientacion")
+    async def ia_orientacion(request: Request):
+        """Orientación energética preliminar para un visitante de /ia.
+
+        Determinista: `energy.calculate` hace aritmética con los datos declarados,
+        nunca una cotización ni cifras inventadas, y marca en `missing` lo que no se
+        puede deducir sin una evaluación. El modelo no interviene —no puede dar
+        cifras—: esto lo calcula y lo muestra el código. Con la cookie del visitante,
+        sin cuenta de equipo; es la misma pieza que usa el equipo en `/api/energy/calculate`.
+        """
+        from . import energy
+        app.state.limiter.check(request, "ia_orientacion", 30, 3600)
+        ia_owner(request)
+        return energy.calculate(await payload(request))
+
     @app.get("/api/ia/suggestions")
     def ia_suggestions(request: Request, conversation_id: str = "", seen: str = ""):
         """Six suggestions for /ia. Context comes only from a conversation the caller owns."""

@@ -930,3 +930,32 @@ def test_validator_rejects_telling_people_to_handle_equipment(text):
 ])
 def test_validator_keeps_safety_advice(text):
     assert ai_chat.validate_workspace_reply(text, verified=False) == text
+
+
+# --- Orientación energética (/api/ia/orientacion) ---------------------------------
+# Herramienta determinista para el visitante: calcula con `energy.calculate`, sin
+# modelo, sin cuenta de equipo. El modelo no puede dar cifras; esto las muestra el código.
+
+def test_orientacion_needs_a_visitor_session(client):
+    """Sin abrir /ia (sin cookie de visitante) no hay sesión: 401, igual que crear conversación."""
+    assert client.post("/api/ia/orientacion", json={"monthly_kwh": 500}).status_code == 401
+
+
+def test_orientacion_returns_preliminary_orientation_without_the_model(client):
+    client.get("/api/ia/bootstrap")  # abre la sesión de visitante (fija la cookie)
+    response = client.post("/api/ia/orientacion", json={"monthly_kwh": 500})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["results"]["monthly_kwh"] == 500
+    assert data["results"]["annual_kwh"] == 6000  # mensual × 12, con su supuesto
+    # Honesto: sin un rendimiento documentado no inventa producción ni cobertura.
+    assert data["results"]["annual_production_kwh"] is None
+    assert data["results"]["coverage_percent"] is None
+    assert data["missing"], "nombra lo que determina la evaluación"
+    assert data["review_required"] is True
+    assert any("cotización" in item for item in data["limitations"])
+
+
+def test_orientacion_rejects_unknown_fields(client):
+    client.get("/api/ia/bootstrap")
+    assert client.post("/api/ia/orientacion", json={"precio": 1000}).status_code == 422
