@@ -3717,3 +3717,39 @@ Diseño en `docs/HALO_RING_HERO_DESIGN.md`.
   `/soluciones/certificaciones`). Queda pendiente, no fingido.
 - No demuestra hosting, base comercial migrada ni canales externos: solo el entorno
   sintético del preview.
+
+## Sitio público simplificado — fuera todo el WebGL (2 de diciembre de 2026)
+
+Cambio de rumbo pedido por Joniel: **la portada y el sitio público pasan a ser una puerta
+de entrada ligera; la complejidad vive en la IA (`/ia`)**. Se retiró todo el WebGL y el
+movimiento atado al scroll de las nueve páginas públicas (commit `764b58c`).
+
+- **Hero de `/captacion`, estático.** Del anillo 3D time-driven (Three.js) a una foto a
+  sangre (`sistema-completo-placas-powerwall.webp`: placas + Powerwall en una casa real) +
+  velo + titular, subtítulo, CTA («Solicita tu orientación energética gratuita») y pilares,
+  todo HTML real. Sin JavaScript queda igual. El anillo HaloRing queda solo como registro
+  histórico (`docs/HALO_RING_HERO_DESIGN.md`, marcado como superado).
+- **Borrado** (archivos + enlaces del shell): `solar-hero-3d.js` + los recortes del anillo
+  (`assets/power-solar/anillo/`) + `scripts/preparar_anillo.py`; `scene-backdrop.js`/`.css`
+  (fondos WebGL) y sus `<canvas>`; `scroll-cinema.css` (scrub); `depth-3d.js`/`.css`
+  (parallax); `spectral-placas.js`/`.css` y su sección de `/soluciones`; `system-showcase.js`
+  (crossfades y reveals al scroll) y el movimiento de `tesla-experience.js`;
+  `tests/test_scroll_cinema.py`.
+- **Conservado:** `system-showcase.css` (carga el layout estático de las secciones showcase;
+  su estado base, sin la clase `-live` que ponía el JS, ya es visible y quieto, así que
+  quitar el JS no deja huecos), `energy-scene.js` (el diagrama interactivo de `/soluciones`
+  es contenido, no un fondo) y el Three.js vendorizado (lo usa el app privado
+  `ops-banner-3d.js`; la demo pública ya no lo sirve). `public_gate.py` se recortó
+  (STATIC_CSS/JS, RE_ASSET, VENDOR, LICENSES).
+
+### Verificación
+
+Preview (desktop y móvil) de las nueve páginas: 0 imágenes rotas, 0 secciones vacías, 0
+texto en `opacity:0`, sin errores de consola. 1207 pruebas de Python, 21 archivos JS sin
+errores de sintaxis, 34 pruebas de Node.
+
+### Alcance y limitaciones
+
+- Esta tarea **no** cambia la IA: «hacer compleja la IA» es el siguiente trabajo, aparte.
+- Sigue sin demostrarse hosting, base comercial migrada ni canales externos: solo el
+  entorno sintético del preview.

@@ -67,60 +67,35 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `privacy.py`: solicitudes administrativas con revisión humana; no elimina registros.
 - `advisor_tools.py`: preparación autorizada y práctica comercial expresamente simulada.
 - `frontend/index.html` y `frontend/js/app.js`: espacio privado `/app`.
-- `frontend/js/solar-hero-3d.js` y `solar-hero.css`: el hero de /captacion. Desde el
-  1 dic 2026 es la transformación del componente de referencia HaloRingHero (React) a
-  JS modular + el Three.js vendorizado; **time-driven**, no el scroll-scrub viejo. Mide
-  **100svh** (ya no 350). Un solo reloj desde que cargan las imágenes conduce cinco
-  fases: contador de inicialización → un anillo de tarjetas (fotos) se arma → entra el
-  cielo (degradado CSS, `.solar-hero-cielo`) → la cámara se zambulle dentro del anillo →
-  la página se enmarca (`clip-path` sobre `.solar-hero-escena`) con titular, subtítulo,
-  CTA y pilares. Al terminar el anillo gira y se arrastra; el resto de la página hace
-  scroll normal. La intro se reproduce una vez por sesión (`sessionStorage 'ps-hero-visto'`)
-  + botón Reproducir; sin WebGL o con `prefers-reduced-motion`, estado final legible de
-  inmediato. El titular, el subtítulo, los CTA (`/contacto#evaluacion`, `/soluciones`,
-  `/ia`) y los pilares son HTML real en `landing.html`; el canvas es `aria-hidden`.
-  La matemática (línea temporal `T`, `cardStart/cardShown`, `countAt`, `odometer`,
-  `yawSpeed/ringYaw`, `cameraAt`, `cardGeometry`) viene del componente y se conserva.
-  Trampas ya pagadas: (1) las fotos del anillo son recortes 9:16 WebP 540x960 que genera
-  `scripts/preparar_anillo.py` (Pillow, herramienta de build, **no** en `requirements.txt`)
-  desde fotos reales del repo, servidas en `assets/power-solar/anillo/` —0,70 MB vs 2,24 MB
-  de las originales, que no se tocan—; (2) la sensación de «dentro del anillo» no es alejar
-  la cámara sino **abrir el campo de visión** (vfov hasta 172°) desde cerca del centro, como
-  un ojo de pez; (3) `public-dark.css` tiñe `.solar-hero-action` de texto oscuro (correcto
-  para el botón naranja) con un `:is(…, .button.orange)` que **pesa dos clases**, así que el
-  CTA secundario `--ghost` (fondo oscuro, texto claro) necesita `.solar-hero-action.solar-hero-action--ghost`
-  —dos clases— para empatar y va después; (4) en móvil (≤720px) el anillo lleva 8 tarjetas
-  en vez de 14 (el ancho de cada una es `2πR/n`, así que menos tarjetas = más grandes),
-  textura 432x768, sin antialias y pixel ratio ≤1,75. **No** hay clic-a-ficha por equipo:
-  las tarjetas son fotos de escena, no SKUs con specs; etiquetarlas sería inventar. Diseño
-  en `docs/HALO_RING_HERO_DESIGN.md`.
-- `frontend/css/scroll-cinema.css`: la escena al scrollear del sitio público, en CSS puro
-  (`animation-timeline`), sin JavaScript: la política `script-src 'self'` no admite una
-  biblioteca de animación de fuera. Es un **scrub** —cada propiedad atada a la posición
-  del scroll, reversible— y no un disparador como las apariciones de `system-showcase.js`.
-  Define cuatro papeles por atributo: `plano` (escala y recorta), `fondo` (solo
-  traslada), `titular` y `velo`. Aquí decía, medido el 26 nov 2026, que casi todas las
-  fotos grandes ya se movían. El 28 nov 2026 se comprobó y era falso: `data-cine` **no
-  aparecía ni una vez** en el marcado —los cuatro papeles escritos y desenchufados— y
-  de 48 fotos grandes 31 estaban del todo quietas. Eso era la página «estática», no una
-  amplitud pequeña. Hoy `fondo` va en 11 elementos, repartidos entre el inicio y las
-  páginas de empresa, soluciones, proceso, equipo y contacto.
-  Su amplitud es `--cine-amp` y no una constante, porque el límite es el hueco que el
-  elemento tiene con su vecino de columna y ese hueco cambia con el ancho: a 1440 px
-  nueve de los once no tienen vecino vertical y aguantan el 9 % —de 53 a 87 px de
-  recorrido—, pero `.sc-eng-figure` baja a 11 px de hueco y en pantalla estrecha el
-  apretado es `.sc-app-figure`, con 1 px. Esos dos llevan `data-cine="fondo corto"`
-  (2,5 %); `~=` lee el atributo como lista, así que los papeles se suman.
-  Una animación con `both` gana a una declaración normal en la cascada: superponer un
-  segundo efecto no suma, sustituye. Por eso `fondo` va en `.team-solution-card` y nunca
-  en su foto, que tiene `scale(1.055)` al pasar el ratón, ni en `.tx-z-figure`, que ya
-  lleva `tx-r`. Y por eso `plano` sigue sin usarse: escala, y a 1440 px con DPR 1,75 el
-  `srcset` sirve cada foto grande a holgura 1,00; las dos que tienen holgura —el teléfono
-  (3,41) y los mapas (3,00)— son justo las que no admiten recorte, porque una es una
-  maqueta con marco y las otras son mapas. Fuera también `.tx-hero-media`: es un fondo
-  `absolute; inset: 0` y moverlo deja hueco en los bordes. Recortar con `overflow: clip`, nunca `hidden`: `hidden` crea un
-  contenedor de scroll y `view()` pasa a medir contra una caja quieta, que congela la
-  animación a mitad de recorrido. El texto solo se mueve, nunca se desvanece.
+- `frontend/css/solar-hero.css` y el marcado del hero en `landing.html`: el hero de
+  /captacion. **El 2 dic 2026 el sitio público se hizo sencillo a propósito** —la
+  profundidad vive en la IA (`/ia`), no en los efectos—: se retiró **todo el WebGL y el
+  movimiento atado al scroll** de las nueve páginas. El hero pasó del anillo 3D
+  time-driven (Three.js) a un **hero estático**: una foto a sangre
+  (`sistema-completo-placas-powerwall.webp`: placas + Powerwall en una casa real), un velo
+  para contraste, y encima titular, subtítulo, CTA (`/contacto#evaluacion`, `/soluciones`,
+  `/ia`) y pilares, todos HTML real en `landing.html`. Sin JavaScript queda igual. Mide
+  ~92svh (88 en móvil); la foto lleva `aria-hidden`.
+  Trampa vigente: `public-dark.css` tiñe `.solar-hero-action` de texto oscuro (correcto
+  para el botón naranja) con un `:is(…, .button.orange)` que **pesa dos clases**, así que
+  el CTA secundario `--ghost` (fondo oscuro, texto claro) necesita
+  `.solar-hero-action.solar-hero-action--ghost` —dos clases— para empatar y va después.
+  En móvil (≤720px) se ocultan la entradilla, los dos CTA secundarios y los pilares; queda
+  un solo CTA primario.
+  Lo que se borró ese día (archivos + sus enlaces del shell): `solar-hero-3d.js` y los
+  recortes del anillo (`assets/power-solar/anillo/`, `scripts/preparar_anillo.py`);
+  `scene-backdrop.js`/`.css` (fondos WebGL de las bandas) y sus `<canvas>`;
+  `scroll-cinema.css` (el scrub `animation-timeline`; los `data-cine` del marcado quedaron
+  inertes); `depth-3d.js`/`.css` (parallax); `spectral-placas.js`/`.css` y su sección de
+  /soluciones; `system-showcase.js` (crossfades y reveals al scroll) y el movimiento de
+  `tesla-experience.js`. **Se conservó `system-showcase.css`**: carga el layout estático
+  de las secciones showcase de /soluciones, cuyo estado base —sin la clase `-live` que
+  ponía el JS— ya es visible y quieto; por eso quitar el JS no deja huecos (lo verificaba
+  `tests/test_scroll_cinema.py`, ya borrada). Se conservó `energy-scene.js` (el diagrama
+  interactivo de /soluciones es contenido, no un fondo) y el Three.js vendorizado, que lo
+  usa el app privado `ops-banner-3d.js` —la demo pública ya no lo sirve y `public_gate.py`
+  se recortó (STATIC_CSS/JS, RE_ASSET, VENDOR, LICENSES). Diseño histórico del hero de
+  anillo en `docs/HALO_RING_HERO_DESIGN.md` (superado).
 - `frontend/css/public-dark.css`: el sitio público es oscuro. Va la **última** hoja del
   shell: de sus colores, 486 son hex literales y 409 vienen de variables, así que
   redefinir tokens hace la mitad y la otra mitad son anulaciones dirigidas. Quitar su
@@ -139,20 +114,6 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   fondo subiendo por el árbol y **lee las paradas de los degradados**; lo que va sobre
   foto o lienzo lo marca como no medible, porque ahí depende del píxel. Sin eso da
   falsos positivos en masa: el 28 nov 2026 denunció 45 fallos y 44 eran suyos.
-- `frontend/js/scene-backdrop.js`: fondo vivo de las bandas oscuras (`[data-escena-fondo]`,
-  hoy la `.corp-principles` de `/equipo` y el cierre `.corp-roof-cta` de `/captacion`;
-  la de `empresa` se quitó el 29 nov 2026 con su sección, que repetía peor lo que dice
-  la de equipo). Lo que se coloca abajo
-  se mide contra la altura de mundo que ve la cámara, no en unidades fijas: ajustado a
-  la banda de 460 px, en el cierre de 860 px el resplandor subía hasta cruzar la lista
-  de pasos y dejaba una costura. Se pidió «vídeo de fondo con el scroll» y se resolvió
-  sin vídeo: seis fondos de vídeo serían 20–30 MB por visita frente a los 4,4 MB que
-  pesan hoy **todas** las imágenes del sitio, y esto cuesta los 687 KB de Three.js que
-  ya se bajan para el hero. Es un amanecer lento, distinto del hero a propósito:
-  repetir allí el arreglo de paneles sería quedarse sin ideas. Solo dibuja mientras la
-  banda se ve, suelta su contexto WebGL al irse y con movimiento reducido se queda en
-  un cuadro. Al añadir una escena nueva, elegir una banda que **no** tenga ya animación
-  —`soluciones` tiene cinco y `empresa` una—, o se pisan entre ellas.
 - `/` y `/ia`: conversación generativa; no reserva, no deriva a humanos, no
   registra bajas ni solicitudes de privacidad, y lo remite a `/chat` («Citas y
   equipo»). `/chat`: chat de coordinación con reserva, atención humana, baja y
@@ -176,17 +137,15 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   **El acabado negro se cuenta en un solo sitio**: `/soluciones`, en `.sc-macro`
   —el borde, la esquina y la unión—, con la entradilla «Negra de punta a punta»
   fundida en su cabecera el 29 nov 2026: eran dos antetítulos acabados en «de cerca»
-  y la misma frase, uno pegado al otro. Su recorrido pasó de 325svh a 200svh (170 en
-  móvil): tres pantallas y media para fundir tres fotos eran el 22,8 % de la página
-  por 64 palabras. Al tocar ese número hay que comprobar que los tres pasos llegan a
-  activarse —`data-active` 0, 1 y 2—, porque si el recorrido se queda corto el motor
-  se salta uno. Lo decían tres bloques en unos 9 100 px: el de
+  y la misma frase, uno pegado al otro. Desde el 2 dic 2026 `.sc-macro` es una **lista
+  estática** —su motor de scroll se retiró con el resto del WebGL—: los tres detalles
+  (borde, esquina, unión) se leen quietos. Lo decían tres bloques en unos 9 100 px: el de
   `/captacion` (`.tx-surface` y `.sc-edge`) y el de `/empresa` (`#estetica-refinada`,
   con una ficha que repetía los mismos tres datos que `.tx-specs` del inicio). Los dos
   se quitaron el 29 nov 2026 y ahora enlazan allí. `/captacion` conserva Power Zones,
   que es técnico y diferencial, y `/empresa` se queda con la ingeniería, que es lo que
   promete su titular. Al borrar marcado, mirar qué CSS y JavaScript quedan huérfanos:
-  aquello dejó muertas 21 reglas y la función `setupSurface` de `depth-3d.js`.
+  es la misma disciplina con que el 2 dic 2026 se retiraron los efectos y sus archivos.
   `/soluciones/certificaciones`: documentos de certificación del fabricante, transcritos
   con su referencia y enlazados a `energylibrary.tesla.com`. Solo equipos que Team Caguas
   instala, y cada norma dice también lo que **no** significa.
@@ -223,12 +182,13 @@ Get-ChildItem frontend/js -Filter *.js | ForEach-Object { node --check $_.FullNa
 node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 ```
 
-Los comodines cubren los archivos nuevos sin editar este bloque. El 1 de diciembre
-de 2026, tras el arreglo de privacidad en canales y el hero de anillo de /captacion:
-1215 pruebas de Python, 22 archivos JavaScript sin errores de sintaxis y 34 pruebas de
-Node en cuatro archivos (`frontend_chat`, `frontend_ia`, `frontend_learning`,
-`frontend_operations`). El hero añadió assets (`assets/power-solar/anillo/`) y
-`scripts/preparar_anillo.py`, pero ningún archivo JS ni prueba nuevos.
+Los comodines cubren los archivos nuevos sin editar este bloque. El 2 de diciembre
+de 2026, tras simplificar el sitio público (fuera todo el WebGL y el movimiento de
+scroll): 1207 pruebas de Python, 21 archivos JavaScript sin errores de sintaxis y 34
+pruebas de Node en cuatro archivos (`frontend_chat`, `frontend_ia`, `frontend_learning`,
+`frontend_operations`). La simplificación borró 6 JS y 5 CSS de efectos, los recortes
+del anillo, `scripts/preparar_anillo.py` y `tests/test_scroll_cinema.py` (eran 8
+pruebas: de 1215 a 1207; de 22 a 21 archivos JS).
 
 **Dos pruebas necesitan Ollama en marcha** y no lo dicen al fallar:
 `test_budget.py::test_the_draft_route_refuses_instead_of_drafting_without_its_rules`

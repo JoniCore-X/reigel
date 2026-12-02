@@ -1,5 +1,12 @@
 # Hero de anillo energético — /captacion (diseño)
 
+> **SUPERADO el 2 de diciembre de 2026.** Este hero de anillo 3D (Three.js) se retiró
+> junto con todo el WebGL y el movimiento de scroll del sitio público: la portada se hizo
+> sencilla a propósito y la complejidad pasó a la IA (`/ia`). El hero de `/captacion` es
+> ahora **estático** (foto a sangre + texto + CTA). Este documento se conserva solo como
+> registro histórico del diseño del anillo. Ver AGENTS.md y la entrada del 2 dic 2026 en
+> `DESIGN.md`.
+
 *1 de diciembre de 2026. Transformación del componente de referencia `HaloRingHero`
 (React + Three.js, de Kedhar Naidu) en el hero inmersivo de `/captacion`, con identidad
 Power Solar · R.E.I.G.E.L.*

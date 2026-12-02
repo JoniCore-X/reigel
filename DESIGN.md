@@ -5,6 +5,14 @@ Manda sobre cualquier costumbre de diseño por defecto. Si algo de aquí choca c
 `AGENTS.md`, gana `AGENTS.md` en seguridad, privacidad y promesas comerciales;
 este archivo gana en lo visual.
 
+> **Actualización del 2 de diciembre de 2026 — el sitio público se hizo sencillo.**
+> La profundidad pasó a la IA (`/ia`), no a los efectos: se retiró **todo el WebGL y el
+> movimiento atado al scroll** de las nueve páginas públicas. Queda sin efecto todo lo
+> que este documento planea sobre la **escena 3D del hero** (sección 4), vendorizar
+> Three.js para la portada y el scrub de scroll: el hero de `/captacion` es ahora
+> **estático** (foto a sangre + titular + CTA). Lo visual de fondo —paleta, tipografía,
+> «un foco por pantalla», leerse sin JS— sigue vigente. Detalle en AGENTS.md.
+
 ## 1. El problema que estamos resolviendo
 
 El sitio actual está bien construido pero se ve **genérico**: sidebar azul,
