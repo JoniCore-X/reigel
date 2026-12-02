@@ -571,3 +571,8 @@
   .corporate-body .corp-partner-list li,
   .corporate-body .corp-chip-list li { border: 1px solid CanvasText; }
 }
+
+/* "Qué pasa después" junto al formulario de /contacto (sugerido al revisar conversión). */
+.corporate-body .corp-form-steps { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.corporate-body .corp-form-steps li { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.35; color: #1b2b4a; }
+.corporate-body .corp-form-step-num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #ff7a1a; color: #fff; font-size: 13px; font-weight: 700; }

@@ -462,11 +462,14 @@ function arranca(hero) {
     if (cielo) cielo.style.opacity = skyK.toFixed(3);
     if (cover) cover.style.opacity = (1 - skyK).toFixed(3);
 
-    // la página enmarca la escena
+    // la página enmarca la escena. En móvil la copia va ARRIBA y el anillo en la mitad
+    // inferior (titular y CTA antes del anillo); en desktop, anillo arriba y copia abajo.
     const fk = easeOut3(span(t, T.frame));
     const side = Math.round(lerp(0, W <= 720 ? 8 : 12, fk));
+    const ringTop = narrow ? Math.round(H * 0.5) : navH;
+    const ringBot = narrow ? 12 : barH;
     escena.style.clipPath =
-      'inset(' + lerp(0, navH, fk).toFixed(1) + 'px ' + side + 'px ' + lerp(0, barH, fk).toFixed(1) + 'px ' + side + 'px round ' + lerp(0, 14, fk).toFixed(1) + 'px)';
+      'inset(' + lerp(0, ringTop, fk).toFixed(1) + 'px ' + side + 'px ' + lerp(0, ringBot, fk).toFixed(1) + 'px ' + side + 'px round ' + lerp(0, 14, fk).toFixed(1) + 'px)';
     if (built && t >= T.idle && !reduced) escena.setAttribute('data-live', '');
     else escena.removeAttribute('data-live');
 
@@ -501,7 +504,7 @@ function arranca(hero) {
       camera.fov = cam.vfov;
       camera.position.set(cam.px, cam.py, cam.pz);
       camera.lookAt(cam.tx, cam.ty, cam.tz);
-      const centre = lerp(H / 2, (navH + (H - barH)) / 2, fk);
+      const centre = lerp(H / 2, (ringTop + (H - ringBot)) / 2, fk);
       camera.setViewOffset(W, H, 0, H / 2 - centre, W, H);
       camera.updateProjectionMatrix();
       // Animación mixta: al giro se le suma una "presentación por turnos". Tras la

@@ -52,6 +52,7 @@ STATIC_JS = frozenset({
     "chat", "corporate", "depth-3d", "energy-scene", "header-menu", "ia", "launcher-yield",
     "panel-mount", "public-intents", "reigel-loader", "site-loader", "system-showcase",
     "tesla-experience", "theme", "solar-hero-3d", "scene-backdrop", "spectral-placas",
+    "mobile-cta",
 })
 CONVERSATION = r"[0-9a-f]{32}"
 RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema|anillo)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")

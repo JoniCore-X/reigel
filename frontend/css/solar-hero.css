@@ -238,10 +238,20 @@
 
 /* En vertical: la barra inferior se apila y los pilares se reparten. */
 @media (max-width: 720px) {
-  .corporate-body .solar-hero-bar { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .corporate-body .solar-hero-pilares { width: 100%; justify-content: space-between; gap: 12px; }
-  .corporate-body .solar-hero-pilares li { text-align: left; }
+  /* El titular y los CTA van ARRIBA, antes del anillo (que el módulo enmarca en la
+     mitad inferior). Los pilares se ocultan en móvil: el CTA fijo cubre la acción. */
+  .corporate-body .solar-hero-bar {
+    inset: clamp(54px, 10vh, 86px) 0 auto 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .corporate-body .solar-hero-pilares { display: none; }
   .corporate-body .solar-hero h1 { font-size: clamp(2rem, 9vw, 3.1rem); max-width: 14ch; }
+  .corporate-body .solar-hero-sub { font-size: 14px; }
   .corporate-body .solar-hero-action { width: 100%; justify-content: center; }
 }
 

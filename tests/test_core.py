@@ -47,7 +47,10 @@ def test_public_header_keeps_existing_booking_chat_and_private_app(system):
         assert 'id="public-menu-toggle"' in landing.text
         for path in ("/captacion", "/empresa", "/equipo", "/soluciones", "/proceso", "/contacto", "/preguntas", "/app"):
             assert f'href="{path}"' in landing.text, path
-        assert 'data-open-chat' in landing.text
+        # El acceso genérico «Habla con R.E.I.G.E.L.» del encabezado lleva a la
+        # conversación generativa /ia (1 dic 2026); el diálogo de ventas y su reserva
+        # siguen en el shell para los botones contextuales de equipo/soluciones.
+        assert 'href="/ia"' in landing.text
         assert 'id="reigel-chat"' in landing.text
         assert 'id="chat-form"' in landing.text
         assert 'id="chat-book-form"' in landing.text

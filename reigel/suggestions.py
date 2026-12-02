@@ -69,6 +69,7 @@ _CATALOG = (
     )),
     ("factura", ("factura",), (
         ("basico", "aprender", "¿Cómo leo mi factura de LUMA?"),
+        ("basico", "evaluar", "¿Necesito mi factura de LUMA para la orientación?"),
         ("basico", "aprender", "¿Qué es un kWh, explicado fácil?"),
         ("intermedio", "aprender", "¿Por qué mi factura puede subir aunque use los mismos equipos?"),
         ("intermedio", "evaluar", "¿Cómo sé en qué meses gasto más luz?"),
@@ -78,6 +79,7 @@ _CATALOG = (
     )),
     ("evaluacion", ("techo", "factura"), (
         ("basico", "evaluar", "¿Cómo se evalúa una casa antes de proponer placas?"),
+        ("basico", "evaluar", "¿Qué incluye la orientación energética?"),
         ("intermedio", "evaluar", "¿Por qué dos casas con facturas parecidas pueden necesitar sistemas distintos?"),
         ("intermedio", "evaluar", "¿Cómo influye hacia dónde mira el techo?"),
         ("intermedio", "evaluar", "¿Qué pasa si después quiero poner más aires acondicionados?"),
@@ -110,6 +112,7 @@ _CATALOG = (
     ("apagones", ("apagon",), (
         ("basico", "aprender", "¿Qué pasa con mis placas cuando se va la luz de LUMA?"),
         ("basico", "aprender", "¿Puedo usar mis placas durante un apagón?"),
+        ("basico", "evaluar", "¿Cómo se evalúa el respaldo para los apagones?"),
         ("intermedio", "aprender", "¿Cómo funciona el respaldo automático cuando se va la luz?"),
         ("basico", "preparar", "¿Qué equipos conviene dejar prendidos en una emergencia?"),
         ("intermedio", "preparar", "¿Cómo hago que la batería me dure más en un apagón?"),
