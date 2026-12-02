@@ -41,38 +41,34 @@ READ_EXACT = PUBLIC_PAGES | {
 }
 # Only the stylesheets and scripts that the public pages and /ia reference.
 STATIC_CSS = frozenset({
-    "certificaciones", "coordination-chat", "corporate", "dark-mode", "depth-3d", "energy-scene", "energy-view",
+    "certificaciones", "coordination-chat", "corporate", "dark-mode", "energy-scene", "energy-view",
     "google-form", "ia", "panel-mount", "power-solar-identity", "public-header", "public-intents",
     "public-shell", "reigel-loader", "site-loader", "solar-theme", "styles", "system-showcase",
     "tesla-experience", "theme-switch", "uiverse-components",
-    "display-type", "scroll-cinema", "solar-hero", "scene-backdrop", "public-dark",
-    "spectral-placas",
+    "display-type", "solar-hero", "public-dark",
 })
 STATIC_JS = frozenset({
-    "chat", "corporate", "depth-3d", "energy-scene", "header-menu", "ia", "launcher-yield",
-    "panel-mount", "public-intents", "reigel-loader", "site-loader", "system-showcase",
-    "tesla-experience", "theme", "solar-hero-3d", "scene-backdrop", "spectral-placas",
-    "mobile-cta",
+    "chat", "corporate", "energy-scene", "header-menu", "ia", "launcher-yield",
+    "panel-mount", "public-intents", "reigel-loader", "site-loader",
+    "theme", "mobile-cta",
 })
 CONVERSATION = r"[0-9a-f]{32}"
-RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema|anillo)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
+RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
 RE_CSS = re.compile(r"/static/css/([a-z0-9-]+)\.css")
 RE_JS = re.compile(r"/static/js/([a-z0-9-]+)\.js")
 RE_CONVERSATION = re.compile(rf"/api/ia/conversations/{CONVERSATION}")
 RE_MESSAGES = re.compile(rf"/api/ia/conversations/{CONVERSATION}/messages")
 RE_ATTACH = re.compile(rf"/api/ia/conversations/{CONVERSATION}/attachments")
 RE_ATTACHMENT = re.compile(rf"/api/ia/conversations/{CONVERSATION}/attachments/{CONVERSATION}")
-# Lo vendorizado se sirve por ruta exacta, no por carpeta: la escena del hero y la
-# tipografía de los titulares son los dos únicos archivos de `vendor/` que la página
-# pública pide, y nombrarlos uno a uno deja la puerta tan cerrada como estaba.
+# Lo vendorizado se sirve por ruta exacta, no por carpeta: desde el hero estático del
+# 2 dic 2026 (sin Three.js) la tipografía de los titulares es el único archivo de
+# `vendor/` que la página pública pide, y nombrarlo deja la puerta tan cerrada como estaba.
 VENDOR = frozenset({
-    "/static/assets/vendor/three/three.module.min.js",
     "/static/assets/vendor/fonts/space-grotesk-latin-wght-normal.woff2",
 })
-# Publicar algo con licencia MIT u OFL obliga a que su licencia sea alcanzable.
+# Publicar algo con licencia OFL obliga a que su licencia sea alcanzable.
 LICENSES = frozenset({
     "/static/assets/licenses/uiverse-components.txt",
-    "/static/assets/licenses/three-LICENSE.txt",
     "/static/assets/licenses/space-grotesk-OFL.txt",
 })
 SAFE_PATH = re.compile(r"/[A-Za-z0-9._/-]*")

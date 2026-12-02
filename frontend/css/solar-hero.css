@@ -1,132 +1,73 @@
-/* Hero de anillo energético de /captacion.
+/* Hero estático de /captacion.
  *
- * Una sola pantalla (`100svh`), no un recorrido: la secuencia la gobierna el reloj del
- * módulo `solar-hero-3d.js`, no el scroll. La escena (cielo + anillo) vive detrás; el
- * titular, los CTA y los pilares, delante.
- *
- * El fondo oscuro vive aquí y no en el `<canvas>`: la zona ya es negra antes de que
- * cargue Three.js, y si no carga —sin WebGL, sin módulos, sin el archivo— quedan el
- * degradado, el cielo y el texto, que es HTML real. El naranja es luz, no relleno:
- * ilumina el botón, no superficies grandes. */
+ * Desde el 2 dic 2026 el sitio público es sencillo a propósito: la profundidad vive
+ * en la IA (/ia), no en la portada. Este hero ya no es la escena 3D time-driven del
+ * anillo —fuera Three.js, el canvas, el contador y el botón de repetir—: es una foto
+ * real a sangre, un velo para contraste, y encima el titular, el subtítulo, los CTA
+ * y los pilares, que son HTML real. Sin JavaScript queda exactamente igual. */
 
 .corporate-body .solar-hero {
   position: relative;
   width: 100vw;
   max-width: 100vw;
-  min-height: 100svh;
+  min-height: 92svh;
   margin-inline: calc(50% - 50vw);
   padding: 0;
   overflow: clip; /* nunca `hidden`: crearía un contenedor de scroll. */
-  background: radial-gradient(120% 82% at 20% 84%, #0b1f4d 0%, #07122a 44%, #03060d 100%);
+  background: #06101f;
   color: #f4f6fb;
   isolation: isolate;
 }
 
-/* La escena: cielo, velo oscuro y lienzo, en ese orden de apilado. El módulo la
-   recorta (`clip-path`) para enmarcarla dentro de la barra inferior y la superior. */
-.corporate-body .solar-hero-escena {
+/* La foto a sangre. `aria-hidden`: no comunica nada que no esté escrito al lado. */
+.corporate-body .solar-hero-foto {
   position: absolute;
   z-index: 0;
   inset: 0;
-  overflow: clip;
-  touch-action: pan-y;
-}
-.corporate-body .solar-hero-escena[data-live] { cursor: grab; }
-.corporate-body .solar-hero-escena[data-drag] { cursor: grabbing; }
-
-/* Cielo del amanecer en degradado CSS: sin foto, para no competir con los equipos.
-   Lo revela el módulo cuando el anillo se cierra (Fase III). */
-.corporate-body .solar-hero-cielo {
-  position: absolute;
-  inset: -2%;
-  opacity: 0;
-  background:
-    radial-gradient(130% 70% at 50% 108%, #ffb04a 0%, #d9712f 14%, #7a3f4e 34%, transparent 62%),
-    linear-gradient(180deg, #050f28 0%, #0a1c45 40%, #16244e 66%, #3a2a46 100%);
-}
-
-/* Velo oscuro sobre el cielo mientras el anillo se arma; se desvanece con la Fase III.
-   Por defecto cubre (sin JS, la zona queda oscura). */
-.corporate-body .solar-hero-cover {
-  position: absolute;
-  inset: 0;
-  opacity: 1;
-  background: #03060d;
-}
-
-.corporate-body .hero3d-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
 }
 
-/* Capa de interfaz: no intercepta el puntero salvo en enlaces y botones, para no
-   robarle el arrastre a la escena. */
-.corporate-body .solar-hero-ui {
+/* Velo: oscurece abajo a la izquierda, donde va el texto, y deja respirar la foto
+   arriba a la derecha. Sin esto, el titular blanco competiría con el cielo claro. */
+.corporate-body .solar-hero-velo {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   inset: 0;
-  display: block;
+  background:
+    linear-gradient(180deg, rgb(4 10 22 / .28) 0%, rgb(4 10 22 / 0) 26%, rgb(4 10 22 / .46) 70%, rgb(3 7 15 / .82) 100%),
+    linear-gradient(80deg, rgb(4 10 22 / .74) 0%, rgb(4 10 22 / .30) 44%, rgb(4 10 22 / 0) 72%);
+}
+
+/* Capa de interfaz: no roba el puntero salvo en enlaces. */
+.corporate-body .solar-hero-ui {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 92svh;
   pointer-events: none;
 }
 .corporate-body .solar-hero-ui a,
 .corporate-body .solar-hero-ui button { pointer-events: auto; }
 
-/* Barra superior: marca a la izquierda, Reproducir a la derecha. */
-.corporate-body .solar-hero-topbar {
-  position: absolute;
-  inset: 0 0 auto 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  padding: clamp(14px, 2.2vh, 24px) clamp(18px, 4vw, 48px);
-}
-.corporate-body .solar-hero-marca {
-  margin: 0;
-  color: #f4f6fb;
-  font-family: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  font-size: clamp(18px, 2vw, 24px);
-  font-weight: 600;
-  letter-spacing: -.01em;
-  line-height: 1;
-  transform-origin: left center;
-  will-change: transform, opacity;
-}
-.corporate-body .solar-hero-replay {
-  border: 1px solid #ffffff2e;
-  border-radius: 999px;
-  background: #0b1f4d66;
-  color: #e7ecf7;
-  font: inherit;
-  font-size: 12px;
-  letter-spacing: .02em;
-  padding: 8px 16px;
-  cursor: pointer;
-  transition: background .25s, border-color .25s;
-}
-.corporate-body .solar-hero-replay:hover { background: #0b1f4dcc; border-color: #ffffff52; }
-.corporate-body .solar-hero-replay:focus-visible { outline: 2px solid #ffb547; outline-offset: 3px; }
-
-/* Barra inferior: titular + CTA a la izquierda, pilares a la derecha. */
+/* Titular + CTA a la izquierda, pilares a la derecha, al pie. */
 .corporate-body .solar-hero-bar {
-  position: absolute;
-  inset: auto 0 0 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: clamp(20px, 4vw, 56px);
-  padding: clamp(24px, 4vh, 54px) clamp(18px, 4vw, 48px) clamp(26px, 5vh, 56px);
+  width: 100%;
+  margin-top: auto;
+  padding: clamp(24px, 4vh, 54px) clamp(18px, 4vw, 48px) clamp(28px, 5vh, 58px);
 }
 
 .corporate-body .solar-hero-copy { min-width: 0; max-width: 46rem; }
 
 .corporate-body .solar-hero-eyebrow {
   margin: 0 0 clamp(12px, 1.8vh, 20px);
-  color: #9aa6c1;
+  color: #c7d0e4;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .22em;
@@ -141,14 +82,16 @@
   line-height: .98;
   letter-spacing: -.03em;
   text-wrap: balance;
+  text-shadow: 0 2px 30px rgb(3 7 15 / .5);
 }
 .corporate-body .solar-hero h1 em { color: #ffb547; font-style: normal; }
 .corporate-body .solar-hero-sub {
   max-width: 40ch;
   margin: clamp(16px, 2.2vh, 24px) 0 0;
-  color: #c7d0e4;
+  color: #dbe3f2;
   font-size: clamp(14px, 1.4vw, 17px);
   line-height: 1.5;
+  text-shadow: 0 1px 18px rgb(3 7 15 / .55);
 }
 
 .corporate-body .solar-hero-cta {
@@ -165,7 +108,7 @@
   padding: 0 26px;
   border-radius: 3px;
   background: #ff7a1a;
-  box-shadow: 0 0 0 0 rgb(255 122 26 / .45);
+  box-shadow: 0 0 44px 0 rgb(255 122 26 / .28);
   color: #03060d;
   font-size: 15px;
   font-weight: 700;
@@ -173,14 +116,15 @@
   text-decoration: none;
   transition: background .25s cubic-bezier(.22, 1, .36, 1), box-shadow .35s cubic-bezier(.22, 1, .36, 1), border-color .25s;
 }
-.corporate-body .solar-hero-action:hover { background: #ffb547; box-shadow: 0 0 44px 0 rgb(255 122 26 / .45); }
+.corporate-body .solar-hero-action:hover { background: #ffb547; box-shadow: 0 0 52px 0 rgb(255 122 26 / .5); }
 .corporate-body .solar-hero-action:focus-visible { outline: 3px solid #ffb547; outline-offset: 4px; }
 .corporate-body .solar-hero-action span { font-size: 18px; line-height: 1; }
-/* Secundarios: contorno, no relleno. Su color de texto lo manda su propio fondo. */
+/* Secundarios: contorno sobre la foto. Su color de texto lo manda su propio fondo. */
 .corporate-body .solar-hero-action--ghost {
-  background: #05101f80;
-  border: 1px solid #ffffff38;
+  background: #05101fb0;
+  border: 1px solid #ffffff46;
   color: #eaf0fb;
+  box-shadow: none;
 }
 .corporate-body .solar-hero-action--ghost:hover { background: #0b1f4dcc; border-color: #ffb547; box-shadow: none; }
 
@@ -201,88 +145,47 @@
   font-weight: 500;
   letter-spacing: -.02em;
   line-height: 1;
+  text-shadow: 0 1px 16px rgb(3 7 15 / .6);
 }
 .corporate-body .solar-hero-pilares small {
   display: block;
   margin-top: 6px;
-  color: #9aa6c1;
+  color: #c7d0e4;
   font-size: 10px;
   letter-spacing: .16em;
   text-transform: uppercase;
 }
 
-/* Contador de inicialización (decorativo), abajo a la derecha. */
-.corporate-body .solar-hero-carga {
-  position: absolute;
-  z-index: 3;
-  right: clamp(18px, 4vw, 48px);
-  bottom: clamp(18px, 4vw, 48px);
-  text-align: right;
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
-  line-height: 1;
-  pointer-events: none;
-}
-.corporate-body .solar-hero-carga small {
-  display: block;
-  margin-bottom: 8px;
-  color: #9aa6c1;
-  font-size: 9px;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-}
-.corporate-body .solar-hero-digitos { display: inline-flex; align-items: flex-end; font-size: clamp(34px, 5vw, 74px); letter-spacing: -.04em; color: #e7ecf7; }
-.corporate-body .solar-hero-col { display: inline-block; height: 1em; overflow: hidden; position: relative; }
-.corporate-body .solar-hero-col b { display: block; font-weight: 400; will-change: transform; }
-.corporate-body .solar-hero-col b i { display: block; height: 1em; font-style: normal; }
-.corporate-body .solar-hero-pct { font-size: 11px; margin-left: 4px; opacity: .6; align-self: flex-end; padding-bottom: .2em; }
-
-/* En vertical: la barra inferior se apila y los pilares se reparten. */
+/* En vertical: una columna, pilares y entradilla fuera, CTA a lo ancho. */
 @media (max-width: 720px) {
-  /* El titular y los CTA van ARRIBA, antes del anillo (que el módulo enmarca en la
-     mitad inferior). Los pilares se ocultan en móvil: el CTA fijo cubre la acción. */
+  .corporate-body .solar-hero { min-height: 88svh; }
+  .corporate-body .solar-hero-ui { min-height: 88svh; }
   .corporate-body .solar-hero-bar {
-    inset: clamp(54px, 10vh, 86px) 0 auto 0;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-start;
     gap: 14px;
-    padding-top: 0;
-    padding-bottom: 0;
   }
-  .corporate-body .solar-hero-pilares { display: none; }
-  /* Menos ruido en el hero móvil: la entradilla repite la marca del encabezado, y los
-     dos CTA secundarios se montaban sobre el anillo. Queda un solo CTA primario; a
-     soluciones se llega por el menú y al chat por la burbuja flotante. */
   .corporate-body .solar-hero-eyebrow { display: none; }
   .corporate-body .solar-hero-action--ghost { display: none; }
+  .corporate-body .solar-hero-pilares { display: none; }
   .corporate-body .solar-hero h1 { font-size: clamp(2rem, 9vw, 3.1rem); max-width: 14ch; }
   .corporate-body .solar-hero-sub { font-size: 14px; }
   .corporate-body .solar-hero-action { width: 100%; justify-content: center; }
 }
 
-/* Con movimiento reducido: la escena no anima; el módulo pinta el estado final y el
-   texto queda visible de inmediato. El contador no aparece. */
-@media (prefers-reduced-motion: reduce) {
-  .corporate-body .solar-hero-carga { display: none; }
-  .corporate-body .solar-hero-marca { transform: none !important; }
-}
-
-/* Sin escena —sin WebGL, sin módulos o sin el archivo— quedan el degradado y el texto. */
+/* Sin colores forzados ni foto: queda el fondo del sistema y el texto. */
 @media (forced-colors: active) {
-  .corporate-body .hero3d-canvas,
-  .corporate-body .solar-hero-cielo,
-  .corporate-body .solar-hero-cover,
-  .corporate-body .solar-hero-carga { display: none; }
+  .corporate-body .solar-hero-foto,
+  .corporate-body .solar-hero-velo { display: none; }
   .corporate-body .solar-hero { background: Canvas; color: CanvasText; }
   .corporate-body .solar-hero h1,
-  .corporate-body .solar-hero-marca { color: CanvasText; }
+  .corporate-body .solar-hero-sub { color: CanvasText; text-shadow: none; }
 }
 
 @media print {
-  .corporate-body .solar-hero-escena,
-  .corporate-body .solar-hero-carga { display: none; }
+  .corporate-body .solar-hero-foto,
+  .corporate-body .solar-hero-velo { display: none; }
   .corporate-body .solar-hero { min-height: 0; background: none; color: #03060d; }
-  .corporate-body .solar-hero h1,
-  .corporate-body .solar-hero-marca { color: #03060d; }
-  .corporate-body .solar-hero-sub { color: #333; }
+  .corporate-body .solar-hero h1 { color: #03060d; text-shadow: none; }
+  .corporate-body .solar-hero-sub { color: #333; text-shadow: none; }
 }
