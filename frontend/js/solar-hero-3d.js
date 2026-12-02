@@ -34,17 +34,20 @@ const BASE = '/static/assets/power-solar/';
 // las 14 frente a 2,24 MB de las originales, y evitan el recorte a lo ancho en runtime.
 // Orden deliberado: alterna macro/producto con escenas (casa, noche, atardecer) para un
 // ritmo de "ecosistema" al girar el anillo.
+// Orden: abre con vistas amplias de instalación (casa/techo) para que se entienda el
+// sistema completo, y los macros oscuros de panel van después (si abres solo con
+// acercamientos, cuesta ver cómo queda en una casa).
 const CARDS = [
   'casa-blanca-placas-atardecer',
-  'placa-esquina-faldon-macro',
-  'sistema-completo-placas-powerwall',
-  'casa-iluminada-tormenta-noche',
-  'placas-borde-tejas-macro',
-  'techo-paneles-solares-hd',
-  'representante-power-solar',
   'casa-placas-baterias-garaje',
-  'placas-union-faldon-macro',
+  'techo-paneles-solares-hd',
+  'casa-iluminada-tormenta-noche',
+  'sistema-completo-placas-powerwall',
+  'placa-esquina-faldon-macro',
+  'representante-power-solar',
+  'placas-borde-tejas-macro',
   'techo-placas-negras-perfil-bajo',
+  'placas-union-faldon-macro',
   'borde-placa-perfil-bajo-tejas',
 ].map((f) => BASE + 'anillo/' + f + '.webp');
 

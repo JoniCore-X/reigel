@@ -250,6 +250,11 @@
     padding-bottom: 0;
   }
   .corporate-body .solar-hero-pilares { display: none; }
+  /* Menos ruido en el hero móvil: la entradilla repite la marca del encabezado, y los
+     dos CTA secundarios se montaban sobre el anillo. Queda un solo CTA primario; a
+     soluciones se llega por el menú y al chat por la burbuja flotante. */
+  .corporate-body .solar-hero-eyebrow { display: none; }
+  .corporate-body .solar-hero-action--ghost { display: none; }
   .corporate-body .solar-hero h1 { font-size: clamp(2rem, 9vw, 3.1rem); max-width: 14ch; }
   .corporate-body .solar-hero-sub { font-size: 14px; }
   .corporate-body .solar-hero-action { width: 100%; justify-content: center; }
