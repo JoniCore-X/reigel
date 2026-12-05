@@ -691,11 +691,13 @@ def create_app(db_path=None, *, load_env=None):
                     item = None
                 record_gap("ia", "model_error", incoming)
                 import httpx
-                detail = (
-                    "El modelo local tardó demasiado en responder. Inténtalo de nuevo."
-                    if isinstance(error, httpx.TimeoutException)
-                    else "No pudimos completar la respuesta con el modelo local. Revisa que Ollama esté en ejecución."
-                )
+                from .ai_chat import ia_api_enabled
+                if isinstance(error, httpx.TimeoutException):
+                    detail = "El asistente tardó demasiado en responder. Inténtalo de nuevo."
+                elif ia_api_enabled():
+                    detail = "No pudimos completar la respuesta. Inténtalo de nuevo en un momento."
+                else:
+                    detail = "No pudimos completar la respuesta con el modelo local. Revisa que Ollama esté en ejecución."
                 yield sse("error", {"detail": detail, "assistant": item})
 
         return StreamingResponse(

@@ -29,6 +29,14 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
     separado del buzón comercial.
   Los validadores son de patrones (sin cifras, precios, promesas ni contactos),
   no una revisión semántica.
+  **Excepción opcional de nube (solo `/ia`, 5 dic 2026):** por defecto las tres
+  rutas son locales (Ollama) por privacidad. Si `REIGEL_IA_API_KEY` está en el
+  entorno, **solo** `stream_workspace` (`/ia`) llama a Claude por la API de Anthropic
+  (`claude-sonnet-5-5` por defecto; `REIGEL_IA_MODEL` con lista blanca) en vez del
+  modelo local; `ai_chat.reply` (`/chat`) y los borradores de `assistant.py` siguen
+  locales y no leen la clave. El mismo límite de salida (`WorkspaceOutput` +
+  `validate_workspace_reply`) valida cada frase en ambas rutas. La clave se lee del
+  entorno (`.env`), nunca del código; la ruta usa httpx, sin dependencia nueva.
 - `agent/`: motor comercial autónomo. `planner.py` decide por registro (función pura,
   determinista, sin base ni modelo); `runtime.py` ejecuta el ciclo y el bucle de fondo;
   `policy.py` fija la autorización de cada acción. Arranca apagado, solo crea tareas y

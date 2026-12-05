@@ -8,7 +8,15 @@ deterministic control. A missing model, timeout or rejected draft returns
 ``stream_workspace`` serves ``/`` and ``/ia``: the route in ``api.ia_events``
 publishes its text to the visitor sentence by sentence, each only after
 ``validate_workspace_reply`` accepts the text so far. Neither path is reviewed
-by a person before publication. No cloud provider, API key or tool is used.
+by a person before publication.
+
+By default every path is local (Ollama) for privacy. One opt-in exception: when
+``REIGEL_IA_API_KEY`` is set in the environment, ONLY ``stream_workspace`` (``/ia``)
+calls Claude through the Anthropic Messages API instead of the local model; the
+same output boundary (``WorkspaceOutput`` + ``validate_workspace_reply``) still
+gates every sentence. ``reply`` (``/chat``) and the team drafts in ``assistant.py``
+stay local and never read the key. The key is read from the environment (``.env``),
+never from the source.
 """
 from __future__ import annotations
 
@@ -50,6 +58,37 @@ def model_name():
     if not _MODEL.fullmatch(value) or "cloud" in value.lower():
         raise ValueError("Selecciona un modelo local instalado; los modelos cloud están bloqueados.")
     return value
+
+
+# --- /ia por la API de Anthropic (opcional) ----------------------------------
+# Local por defecto (privacidad). Si REIGEL_IA_API_KEY está en el entorno, SOLO
+# /ia (stream_workspace) llama a Claude por la API; /chat y los borradores del
+# equipo siguen locales y no leen la clave. Se usa httpx, ya una dependencia.
+IA_API_URL = "https://api.anthropic.com/v1/messages"
+IA_API_VERSION = "2023-06-01"
+# Lista blanca de modelos de chat admitidos para /ia: evita inyectar un id
+# arbitrario por REIGEL_IA_MODEL. El modelo por defecto es Claude Sonnet.
+IA_API_MODELS = frozenset({"claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"})
+
+
+def ia_api_key():
+    return (os.getenv("REIGEL_IA_API_KEY") or "").strip()
+
+
+def ia_api_enabled():
+    return bool(ia_api_key())
+
+
+def ia_api_model():
+    value = (os.getenv("REIGEL_IA_MODEL") or "claude-sonnet-5-5").strip()
+    if value not in IA_API_MODELS:
+        raise ValueError("REIGEL_IA_MODEL no está en la lista de modelos admitidos para /ia.")
+    return value
+
+
+def workspace_enabled():
+    """/ia está disponible con modelo local habilitado o con clave de API."""
+    return enabled() or ia_api_enabled()
 
 
 # Cuando el prompt no cabe en `num_ctx`, Ollama no avisa: recorta y responde igual,
@@ -315,6 +354,14 @@ def validate_reply(value, verified=False):
 
 
 async def status():
+    if ia_api_enabled():
+        # La ruta de API no se pinga (tendría coste/latencia): disponible si la
+        # clave está puesta y el modelo es uno admitido.
+        try:
+            model = ia_api_model()
+        except ValueError:
+            return {"enabled": True, "status": "model_missing", "local": False, "model": None}
+        return {"enabled": True, "status": "available", "local": False, "model": model}
     if not enabled():
         return {"enabled": False, "status": "disabled", "local": True, "model": None}
     try:
@@ -974,12 +1021,105 @@ def safe_history(history):
     return kept
 
 
+def _anthropic_body(history, incoming, verified, reviewed, document):
+    """Build the Anthropic Messages request from the shared message plan.
+
+    Reuses workspace_messages_with_plan (same budget, same validation-friendly
+    shape), then lifts the leading system turn into the top-level `system` field,
+    because the Anthropic API takes `system` separately and its `messages` must
+    start with a user turn. Returns (body, plan).
+    """
+    messages, plan = workspace_messages_with_plan(history, incoming, verified, reviewed, document)
+    system = ""
+    turns = []
+    for item in messages:
+        if item["role"] == "system" and not turns and not system:
+            system = item["content"]
+            continue
+        turns.append({"role": item["role"], "content": item["content"]})
+    while turns and turns[0]["role"] != "user":
+        turns.pop(0)  # la API exige empezar por un turno de usuario
+    body = {
+        "model": ia_api_model(),
+        "max_tokens": 4096,
+        "system": system,
+        "messages": turns,
+        "stream": True,
+        # Chat: esfuerzo bajo (menos latencia y coste). No se envía `temperature`:
+        # Claude Sonnet 5.5 la rechaza con 400 fuera de su valor por defecto.
+        "output_config": {"effort": "low"},
+    }
+    return body, plan
+
+
+def _anthropic_text_delta(chunk):
+    """Visible text of one parsed Anthropic SSE object, or ''. Solo el texto: los
+    `thinking_delta` y cualquier otro evento no aportan nada que se muestre."""
+    if isinstance(chunk, dict) and chunk.get("type") == "content_block_delta":
+        delta = chunk.get("delta")
+        if isinstance(delta, dict) and delta.get("type") == "text_delta":
+            return delta.get("text") or ""
+    return ""
+
+
+async def _stream_workspace_api(history, incoming, verified, reviewed, document):
+    """Yield visible text chunks from Claude via the Anthropic Messages API."""
+    body, plan = _anthropic_body(history, incoming, verified, reviewed, document)
+    if plan.overflow:
+        raise ValueError("El mensaje y su documento no caben junto a las reglas del asistente.")
+    timeout, _, _ = _workspace_settings()
+    headers = {
+        "x-api-key": ia_api_key(),
+        "anthropic-version": IA_API_VERSION,
+        "content-type": "application/json",
+    }
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(timeout, connect=min(timeout, 5)),
+        trust_env=False,
+        follow_redirects=False,
+    ) as client:
+        async with client.stream("POST", IA_API_URL, headers=headers, json=body) as response:
+            response.raise_for_status()
+            stopped = False
+            async for line in response.aiter_lines():
+                line = line.strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if not payload:
+                    continue
+                try:
+                    chunk = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+                kind = chunk.get("type") if isinstance(chunk, dict) else None
+                if kind == "error":
+                    raise RuntimeError("La API del modelo informó un error.")
+                if kind == "message_stop":
+                    stopped = True
+                    break
+                text = _anthropic_text_delta(chunk)
+                if text:
+                    yield text
+            if not stopped:
+                # EOF sin message_stop: respuesta cortada; no se guarda como completa.
+                raise RuntimeError("La respuesta del modelo llegó incompleta.")
+
+
 async def stream_workspace(history, incoming, verified="", reviewed=(), document=None):
-    """Yield local model text chunks. Raises ValueError/httpx errors on failure."""
-    if not enabled():
-        raise ValueError("La IA local no está habilitada en este servidor.")
+    """Yield model text chunks for /ia. Raises ValueError/httpx errors on failure.
+
+    Con REIGEL_IA_API_KEY llama a Claude por la API; sin ella, usa el modelo local
+    (Ollama). El límite de salida y los validadores son los mismos en ambas rutas.
+    """
+    if not workspace_enabled():
+        raise ValueError("La IA de /ia no está habilitada en este servidor.")
     if not isinstance(incoming, str) or not incoming.strip() or len(incoming) > 4000:
         raise ValueError("El mensaje no es válido para el modelo.")
+    if ia_api_enabled():
+        async for chunk in _stream_workspace_api(history, incoming, verified, reviewed, document):
+            yield chunk
+        return
     model = model_name()
     timeout, _, options = _workspace_settings()
     messages, plan = workspace_messages_with_plan(history, incoming, verified, reviewed, document)

@@ -1,4 +1,5 @@
 """The /ia workspace never calls a real model: stream_workspace is explicitly mocked."""
+import asyncio
 import json
 
 import httpx
@@ -959,3 +960,152 @@ def test_orientacion_returns_preliminary_orientation_without_the_model(client):
 def test_orientacion_rejects_unknown_fields(client):
     client.get("/api/ia/bootstrap")
     assert client.post("/api/ia/orientacion", json={"precio": 1000}).status_code == 422
+
+
+# --- /ia por la API de Anthropic (opcional) ---------------------------------------
+# Con REIGEL_IA_API_KEY, solo /ia (stream_workspace) llama a Claude por la API; el
+# límite de salida y los validadores son los mismos. Nunca se llama a una API real:
+# el cliente httpx se simula.
+
+def test_ia_api_model_default_and_allowlist(monkeypatch):
+    monkeypatch.delenv("REIGEL_IA_MODEL", raising=False)
+    assert ai_chat.ia_api_model() == "claude-sonnet-5-5"
+    monkeypatch.setenv("REIGEL_IA_MODEL", "claude-haiku-5-5")
+    assert ai_chat.ia_api_model() == "claude-haiku-5-5"
+    monkeypatch.setenv("REIGEL_IA_MODEL", "gpt-4o")  # no está en la lista blanca
+    with pytest.raises(ValueError):
+        ai_chat.ia_api_model()
+
+
+def test_workspace_enabled_with_key_or_local(monkeypatch):
+    monkeypatch.delenv("REIGEL_CHAT_AI", raising=False)
+    monkeypatch.delenv("REIGEL_IA_API_KEY", raising=False)
+    assert ai_chat.workspace_enabled() is False
+    monkeypatch.setenv("REIGEL_IA_API_KEY", "sk-ant-test")
+    assert ai_chat.workspace_enabled() is True and ai_chat.ia_api_enabled() is True
+
+
+def test_ia_status_available_with_api_key(client, monkeypatch):
+    monkeypatch.setenv("REIGEL_IA_API_KEY", "sk-ant-test")
+    body = client.get("/api/ia/status").json()
+    assert body["available"] is True
+
+
+def test_ia_status_unavailable_without_key_or_local(client, monkeypatch):
+    monkeypatch.delenv("REIGEL_CHAT_AI", raising=False)
+    monkeypatch.delenv("REIGEL_IA_API_KEY", raising=False)
+    assert client.get("/api/ia/status").json()["available"] is False
+
+
+def test_anthropic_text_delta_only_returns_visible_text():
+    text = {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hola"}}
+    thinking = {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "..."}}
+    assert ai_chat._anthropic_text_delta(text) == "Hola"
+    assert ai_chat._anthropic_text_delta(thinking) == ""
+    assert ai_chat._anthropic_text_delta({"type": "message_stop"}) == ""
+    assert ai_chat._anthropic_text_delta("nope") == ""
+
+
+def test_anthropic_body_lifts_system_and_starts_with_user(monkeypatch):
+    monkeypatch.delenv("REIGEL_IA_MODEL", raising=False)
+    body, _ = ai_chat._anthropic_body(
+        [{"role": "assistant", "content": "¡Hola! ¿En qué te ayudo?"}],
+        "¿Qué es una placa solar?", verified="", reviewed=(), document=None,
+    )
+    assert body["model"] == "claude-sonnet-5-5"
+    assert "R.E.I.G.E.L" in body["system"]        # las reglas van en `system`, no en messages
+    assert "temperature" not in body              # Sonnet 5.5 la rechaza fuera del valor por defecto
+    assert body["messages"][0]["role"] == "user"  # el turno assistant inicial se descarta
+    assert body["stream"] is True
+
+
+# Cliente httpx simulado para el stream SSE, sin red.
+class _FakeResponse:
+    def __init__(self, lines):
+        self._lines = lines
+
+    def raise_for_status(self):
+        return None
+
+    async def aiter_lines(self):
+        for line in self._lines:
+            yield line
+
+
+class _FakeStreamCtx:
+    def __init__(self, lines):
+        self._lines = lines
+
+    async def __aenter__(self):
+        return _FakeResponse(self._lines)
+
+    async def __aexit__(self, *args):
+        return False
+
+
+class _FakeClient:
+    def __init__(self, lines):
+        self._lines = lines
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    def stream(self, *args, **kwargs):
+        return _FakeStreamCtx(self._lines)
+
+
+def _collect(agen_factory):
+    async def run():
+        out = []
+        async for piece in agen_factory():
+            out.append(piece)
+        return out
+    return asyncio.run(run())
+
+
+def test_stream_workspace_routes_to_the_api_when_key_set(monkeypatch):
+    monkeypatch.setenv("REIGEL_IA_API_KEY", "sk-ant-test")
+    used = {}
+
+    async def fake_api(history, incoming, verified, reviewed, document):
+        used["yes"] = True
+        yield "Hola "
+        yield "mundo."
+
+    monkeypatch.setattr(ai_chat, "_stream_workspace_api", fake_api)
+    out = _collect(lambda: ai_chat.stream_workspace([], "hola"))
+    assert used.get("yes") and "".join(out) == "Hola mundo."
+
+
+def test_stream_workspace_raises_when_neither_local_nor_api(monkeypatch):
+    monkeypatch.delenv("REIGEL_CHAT_AI", raising=False)
+    monkeypatch.delenv("REIGEL_IA_API_KEY", raising=False)
+    with pytest.raises(ValueError):
+        _collect(lambda: ai_chat.stream_workspace([], "hola"))
+
+
+def test_stream_workspace_api_parses_sse_and_ignores_thinking(monkeypatch):
+    monkeypatch.setenv("REIGEL_IA_API_KEY", "sk-ant-test")
+    lines = [
+        'data: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hmm"}}',
+        '',
+        'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hola, "}}',
+        '',
+        'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"¿en qué te ayudo?"}}',
+        '',
+        'data: {"type":"message_stop"}',
+    ]
+    monkeypatch.setattr(ai_chat.httpx, "AsyncClient", lambda *a, **k: _FakeClient(lines))
+    out = _collect(lambda: ai_chat.stream_workspace([], "hola"))
+    assert "".join(out) == "Hola, ¿en qué te ayudo?"
+
+
+def test_stream_workspace_api_incomplete_without_message_stop_raises(monkeypatch):
+    monkeypatch.setenv("REIGEL_IA_API_KEY", "sk-ant-test")
+    lines = ['data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hola"}}']
+    monkeypatch.setattr(ai_chat.httpx, "AsyncClient", lambda *a, **k: _FakeClient(lines))
+    with pytest.raises(RuntimeError):
+        _collect(lambda: ai_chat.stream_workspace([], "hola"))
