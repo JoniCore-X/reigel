@@ -9,7 +9,6 @@ from reigel.api import create_app
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "frontend" / "assets" / "power-solar"
-SYSTEM = ["placas", "microinversores", "bateria", "medicion-neta", "red-electrica", "electrodomesticos"]
 
 
 @pytest.fixture
@@ -19,17 +18,16 @@ def client(tmp_path, monkeypatch):
     return TestClient(create_app(tmp_path / "official.sqlite3"))
 
 
-def test_ia_system_cards_use_local_official_illustrations_and_ask_without_figures(client):
+def test_ia_starters_ask_without_figures(client):
+    # 6 dic 2026: el inicio de /ia es un saludo, la caja y unas preguntas debajo; el
+    # mosaico de ilustraciones se fue. Las ilustraciones siguen en las tarjetas.
     page = client.get("/ia").text
-    for name in SYSTEM:
-        path = f"/static/assets/power-solar/sistema/{name}.png"
-        assert f'src="{path}"' in page
-        assert client.get(path).content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert 'id="ia-start"' in page and "¿En qué puedo ayudarte?" in page
     prompts = re.findall(r'data-ia-prompt="([^"]+)"', page)
-    assert len(prompts) >= 9
+    assert len(prompts) >= 3
     # The /ia reply policy rejects figures; starters must not invite them.
     assert not any(re.search(r"\d|%|kWh|\bkW\b", prompt) for prompt in prompts)
-
+    assert not any(re.search(r"\d|%|kWh|\bkW\b", prompt) for prompt in prompts)
 
 def test_every_official_asset_has_a_recorded_source():
     sources = (ASSETS / "SOURCES.md").read_text(encoding="utf-8")
@@ -111,5 +109,4 @@ def test_visible_illustration_credits_were_removed_but_the_source_is_kept(client
     # Retirados por el titular (21 nov 2026); la procedencia queda en SOURCES.md.
     for path in ("/soluciones", "/ia", "/"):
         assert "Ilustraciones: Power Solar" not in client.get(path).text, path
-    assert "Explora un tema o selecciona una pregunta para conversar con R.E.I.G.E.L." in client.get("/ia").text
     assert "powersolarpr.com" in (ASSETS / "SOURCES.md").read_text(encoding="utf-8")

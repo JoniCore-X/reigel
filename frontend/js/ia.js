@@ -10,6 +10,11 @@
   const scroll = find('ia-scroll');
   const form = find('ia-form');
   const input = find('ia-text');
+  // Sin mensajes, la caja va en el centro con un saludo y sugerencias debajo; con el
+  // primer mensaje baja al pie. El CSS lee esta clase; el DOM no se mueve.
+  const main = find('ia-main');
+  const start = find('ia-start');
+  const setEmpty = value => main?.classList.toggle('is-empty', value);
   const sendButton = find('ia-send');
   const sendLabel = find('ia-send-label');
   const notice = find('ia-notice');
@@ -433,9 +438,11 @@
     if (!state.messages.length) {
       empty.hidden = false;
       thread.append(empty);
+      setEmpty(true);
       loadSuggestions();
       return;
     }
+    setEmpty(false);
     state.messages.forEach(message => {
       thread.append(messageNode(message));
     });
@@ -478,7 +485,7 @@
       return button;
     });
     if (!state.messages.length) {
-      empty.querySelector('.ia-prompts')?.replaceChildren(...buttons);
+      (start || empty).querySelector('.ia-prompts')?.replaceChildren(...buttons.slice(0, 4));
       return;
     }
     removeFollowups();
@@ -499,6 +506,7 @@
     };
     state.messages.push(message);
     if (thread.contains(empty)) thread.replaceChildren();
+    setEmpty(false);
     thread.append(messageNode(message));
     scrollToEnd();
   }
@@ -1358,7 +1366,7 @@
         else send();
       }
     });
-    thread.addEventListener('click', event => {
+    const usePrompt = event => {
       const prompt = event.target.closest('[data-ia-prompt]');
       if (prompt) {
         input.value = prompt.dataset.iaPrompt;
@@ -1368,7 +1376,9 @@
         if (!state.streaming && state.modelReady) send();
         else input.focus();
       }
-    });
+    };
+    thread.addEventListener('click', usePrompt);
+    start?.addEventListener('click', usePrompt);
     // A pointer click opens the menu without moving focus; Enter, Space or the
     // arrow keys on «+» open it with the first (or last) item focused.
     plus.addEventListener('click', event => {
@@ -1452,6 +1462,9 @@
     state.messages = [];
     renderMessages();
     renderHistory();
+    // La tarjeta pedida ocupa el lugar del saludo: la caja ya va abajo.
+    setEmpty(false);
+    empty.hidden = true;
     const opened = document.createElement('section');
     opened.className = 'ia-opened';
     opened.setAttribute('aria-label', card.title);

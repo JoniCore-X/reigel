@@ -145,7 +145,6 @@
 .ia-body .ia-sidebar { background: var(--sol-sunrise) right / 3px 100% no-repeat, var(--sol-night-sky); }
 .ia-body .ia-msg--user .ia-msg-body { background: var(--sol-deep-fill); }
 .ia-body .ia-send:not(:disabled):not(.is-stop) { background: var(--sol-deep-fill); }
-.ia-body .ia-system-card:is(:hover, :focus-visible) { border-color: var(--sol-gold); box-shadow: 0 10px 24px #ffc10029; }
 
 /* ---------- /chat (coordinación) ---------- */
 .chat-page-body, .corporate-body {

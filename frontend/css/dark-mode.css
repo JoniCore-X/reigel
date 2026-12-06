@@ -67,7 +67,7 @@
 :root[data-theme="dark"] .ia-body :is(.ia-main, .ia-scroll, .ia-thread) { background: var(--paper); color: var(--ink); }
 :root[data-theme="dark"] .ia-body .ia-topbar { background: #0f1a2e; border-color: var(--line); color: var(--ink); }
 :root[data-theme="dark"] .ia-body .ia-title small { color: var(--muted); }
-:root[data-theme="dark"] .ia-body :is(.ia-system-card, .ia-composer, .ia-input-wrap, .ia-notice) {
+:root[data-theme="dark"] .ia-body :is(.ia-composer, .ia-input-wrap, .ia-notice) {
   background: var(--dark-surface);
   color: var(--ink);
   border-color: var(--line);
