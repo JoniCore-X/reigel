@@ -1,7 +1,7 @@
 'use strict';
 
-/* CTA fijo en móvil: aparece al bajar la primera pantalla, para que «Solicita tu
- * orientación energética» esté siempre a mano sin tapar el contenido. Sugerido al
+/* CTA fijo en móvil: aparece al bajar la primera pantalla, para que «Quiero evaluar
+ * mi hogar» esté siempre a mano sin tapar el contenido. Sugerido al
  * revisar la conversión del sitio. Solo en móvil (≤720px) y no en /contacto, donde el
  * formulario ya está delante. No hace nada si falta su nodo. */
 
