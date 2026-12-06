@@ -3,6 +3,7 @@
 Copias locales de imágenes publicadas en el sitio oficial de Power Solar Puerto Rico. Se conservan dentro del frontend para evitar dependencias de red al mostrar las pantallas.
 
 - `power-solar-logo-symbol.png` — símbolo naranja que acompaña la marca Power Solar. Fuente: https://powersolarpr.com/wp-content/uploads/2026/09/power-solar-puerto-rico-logo-toma-control-energia.png
+- `power-solar-logo-symbol-blanco.png` — derivada local de `power-solar-logo-symbol.png` (6 dic 2026) para el tema oscuro: el gris `#707070` de la paleta pasa a blanco; el naranja y la forma son los mismos píxeles. Misma fuente que el original.
 - `residencia-paneles-puerto-rico.jpg` — instalación fotovoltaica residencial en Puerto Rico. Fuente: https://powersolarpr.com/wp-content/uploads/2026/09/paneles-solares-residencia-puerto-rico.jpg
 - `representante-power-solar.png` — representante fotografiada con polo de Power Solar. Fuente: https://powersolarpr.com/wp-content/uploads/2026/09/nadia-power-solar-puerto-rico.png
 - `respaldo-apartamento.jpg` — equipo de respaldo EcoFlow para apartamentos. Fuente: https://powersolarpr.com/wp-content/uploads/2026/10/bateria-ecoflow-respaldo-energia-apartamento-puerto-rico-v2.jpg
