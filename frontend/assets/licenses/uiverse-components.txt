@@ -20,6 +20,9 @@ Original components:
   (interruptor día/noche; código aportado por el usuario el 21 nov 2026;
   aviso del autor: MIT License, Copyright (c) https://youtu.be/S6T6hrc8cQo,
   Galahhad (Galahad))
+- https://uiverse.io/Pradeepsaranbishnoi/dull-mole-49
+  (botón «voltage», CTA principal del hero de /captacion; código aportado por
+  el usuario el 6 dic 2026)
 
 MIT License
 
@@ -33,6 +36,7 @@ Copyright - 2026 20essentials
 Copyright - 2026 andrew-demchenk0
 Copyright - 2026 AqFox
 Copyright (c) https://youtu.be/S6T6hrc8cQo, Galahhad (Galahad)
+Copyright (c) Pradeepsaranbishnoi (Pradeep Saran)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

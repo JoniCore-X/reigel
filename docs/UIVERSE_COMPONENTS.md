@@ -56,9 +56,24 @@ El tema se aplica antes de pintar (script en `<head>`, permitido por la CSP
 `script-src 'self'`), se guarda en este navegador y, sin preferencia, sigue la
 del sistema. El sitio público no cambia.
 
+## Botón «voltage» del hero (6 dic 2026)
+
+[Pradeepsaranbishnoi/dull-mole-49](https://uiverse.io/Pradeepsaranbishnoi/dull-mole-49)
+sustituye al CTA naranja principal del hero de `/captacion` («Solicita tu
+orientación energética gratuita», hacia `/contacto#evaluacion`). Código aportado
+por el usuario. Marcado en `landing.html`, estilos al final de
+`uiverse-components.css`, con prefijo `ps-voltage` y el filtro SVG renombrado a
+`#ps-voltage-glow`. Colores, borde, trazos, filtro y puntos son los originales.
+Cambios: es un `<a>` y no un `<button>`, porque navega; las chispas también
+aparecen con el foco del teclado; el SVG y los puntos llevan `aria-hidden`; en
+móvil ocupa el ancho y el texto puede partirse; con movimiento reducido no corren
+las chispas; con colores forzados se ocultan. **No lleva `.solar-hero-action`**:
+`public-dark.css` pinta esa clase de texto oscuro, que es lo correcto para el
+naranja pero no para este fondo marino. Los dos CTA secundarios siguen igual.
+
 ## Licencia y límites
 
-Los avisos de los ocho creadores y el texto MIT completo del archivo oficial se
+Los avisos de los nueve creadores y el texto MIT completo del archivo oficial se
 conservan en
 [`frontend/assets/licenses/uiverse-components.txt`](../frontend/assets/licenses/uiverse-components.txt).
 Los bloques adaptados mantienen comentarios de procedencia. Las rutas de los dos componentes del chat
