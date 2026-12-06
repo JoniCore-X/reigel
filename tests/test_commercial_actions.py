@@ -6,7 +6,6 @@ handover, opt-out or privacy request. Those flows exist only in /chat
 """
 import re
 from html.parser import HTMLParser
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +13,6 @@ from fastapi.testclient import TestClient
 from reigel import ai_chat
 from reigel.api import create_app
 
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 TEAM_LABEL = "Citas y equipo"
 # Wording that offers an action only /chat can perform.
 COMMERCIAL_PROMISE = re.compile(
@@ -48,10 +46,6 @@ class Links(HTMLParser):
             self._link = None
 
 
-def paragraphs(html):
-    return re.findall(r"<p\b[^>]*>.*?</p>", html, re.S)
-
-
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr("reigel.api.load_environment", lambda path=None: None)
@@ -60,38 +54,19 @@ def client(tmp_path, monkeypatch):
     return TestClient(create_app(tmp_path / "actions.sqlite3"))
 
 
-@pytest.mark.parametrize("page", ["contacto", "preguntas", "proceso"])
-def test_corporate_text_that_offers_booking_or_humans_links_to_chat(page):
-    # Las tres volvieron a tener página propia el 29 de noviembre de 2026.
-    html = (FRONTEND / "pages" / f"{page}.html").read_text(encoding="utf-8")
-    # `sc-app-demo-text` rotula la pantalla de la batería: «Reserva para apagones» es
-    # capacidad guardada, no una cita que ofrecer. La regla busca promesas en prosa.
-    promising = [block for block in paragraphs(html)
-                 if COMMERCIAL_PROMISE.search(block) and 'class="sc-app-demo-text"' not in block]
-    assert promising, page
-    for block in promising:
-        parsed = Links(block)
-        assert any(link["href"] == "/chat" for link in parsed.links), (page, block[:160])
+def test_cards_that_offer_booking_or_humans_lead_to_chat():
+    """Desde el 6 dic 2026 el texto del sitio vive en las tarjetas de /ia. La regla es
+    la de siempre: lo que ofrece una cita o atención humana lleva a /chat, que es donde
+    se hace; /ia no reserva ni deriva."""
+    from reigel.cards import CARDS
 
-
-def test_buttons_that_open_ia_never_promise_the_team_or_a_booking():
-    shells = [FRONTEND / "landing.html", *sorted((FRONTEND / "pages").glob("*.html"))]
-    openers = 0
-    for path in shells:
-        html = path.read_text(encoding="utf-8")
-        for inner in re.findall(r"<button\b[^>]*\bdata-open-chat\b[^>]*>(.*?)</button>", html, re.S):
-            openers += 1
-            label = " ".join(re.sub(r"<[^>]+>", " ", inner).split())
-            assert not re.search(r"equipo|cita|reserv|coordina|humano|persona", label, re.I), (path.name, label)
-    assert openers  # general conversation entry points to /ia still exist
-
-
-def test_contact_section_for_appointments_opens_the_booking_chat(client):
-    page = client.get("/contacto").text
-    section = re.search(r"<h2>Chat y coordinación de citas</h2>.*?</div>", page, re.S).group(0)
-    parsed = Links(section)
-    assert not parsed.chat_openers
-    assert parsed.links and {link["href"] for link in parsed.links} == {"/chat"}
+    promising = []
+    for card in CARDS:
+        text = " ".join([card["title"], card["body"], *(card.get("points") or ())])
+        if COMMERCIAL_PROMISE.search(text):
+            promising.append(card["id"])
+            assert (card.get("action") or {}).get("href") == "/chat", card["id"]
+    assert promising, "alguna tarjeta tiene que llevar a citas y equipo"
 
 
 def test_chat_page_keeps_the_booking_and_human_actions(client):

@@ -75,51 +75,23 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `privacy.py`: solicitudes administrativas con revisión humana; no elimina registros.
 - `advisor_tools.py`: preparación autorizada y práctica comercial expresamente simulada.
 - `frontend/index.html` y `frontend/js/app.js`: espacio privado `/app`.
-- `frontend/css/solar-hero.css` y el marcado del hero en `landing.html`: el hero de
-  /captacion. **El 2 dic 2026 el sitio público se hizo sencillo a propósito** —la
-  profundidad vive en la IA (`/ia`), no en los efectos—: se retiró **todo el WebGL y el
-  movimiento atado al scroll** de las nueve páginas. El hero pasó del anillo 3D
-  time-driven (Three.js) a un **hero estático**: una foto a sangre
-  (`sistema-completo-placas-powerwall.webp`: placas + Powerwall en una casa real), un velo
-  para contraste, y encima titular, subtítulo, CTA (`/contacto#evaluacion`, `/soluciones`,
-  `/ia`) y pilares, todos HTML real en `landing.html`. Sin JavaScript queda igual. Mide
-  ~92svh (88 en móvil); la foto lleva `aria-hidden`.
-  Desde el 6 dic 2026 los tres CTA son el botón «voltage» de Uiverse
-  (`.ps-voltage`, estilos al final de `uiverse-components.css`), con un tono por copy:
-  azul «Quiero evaluar mi hogar», naranja `--solar` «Explora nuestras soluciones» y
-  violeta `--ia` «Consulta con R.E.I.G.E.L.». `.solar-hero-action` y su trampa de
-  especificidad en `public-dark.css` se retiraron con ellos. El enlace se llama
-  `ps-voltage-action` a propósito: la regla general de enlaces de `public-dark.css`
-  excluye `[class*="action"]`, y sin esa palabra los pintaría de azul claro.
-  En móvil (≤720px) se ocultan la entradilla, los dos CTA secundarios y los pilares; queda
-  un solo CTA primario.
-  Lo que se borró ese día (archivos + sus enlaces del shell): `solar-hero-3d.js` y los
-  recortes del anillo (`assets/power-solar/anillo/`, `scripts/preparar_anillo.py`);
-  `scene-backdrop.js`/`.css` (fondos WebGL de las bandas) y sus `<canvas>`;
-  `scroll-cinema.css` (el scrub `animation-timeline`; los `data-cine` del marcado quedaron
-  inertes); `depth-3d.js`/`.css` (parallax); `spectral-placas.js`/`.css` y su sección de
-  /soluciones; `system-showcase.js` (crossfades y reveals al scroll) y el movimiento de
-  `tesla-experience.js`. **Se conservó `system-showcase.css`**: carga el layout estático
-  de las secciones showcase de /soluciones, cuyo estado base —sin la clase `-live` que
-  ponía el JS— ya es visible y quieto; por eso quitar el JS no deja huecos (lo verificaba
-  `tests/test_scroll_cinema.py`, ya borrada). Se conservó `energy-scene.js` (el diagrama
-  interactivo de /soluciones es contenido, no un fondo) y el Three.js vendorizado, que lo
-  usa el app privado `ops-banner-3d.js` —la demo pública ya no lo sirve y `public_gate.py`
-  se recortó (STATIC_CSS/JS, RE_ASSET, VENDOR, LICENSES). Diseño histórico del hero de
-  anillo en `docs/HALO_RING_HERO_DESIGN.md` (superado).
-- `frontend/css/public-dark.css`: el sitio público es oscuro. Va la **última** hoja del
-  shell: de sus colores, 486 son hex literales y 409 vienen de variables, así que
-  redefinir tokens hace la mitad y la otra mitad son anulaciones dirigidas. Quitar su
-  `<link>` devuelve el sitio claro, entero. Tres cosas aprendidas peleándolo:
-  `--corp-navy` y sus hermanos se usan como fondo **y** como color de texto, así que
-  redefinirlos deja 39 elementos en negro sobre negro; un `background-color` no tapa un
-  degradado, hay que apagar la `background-image`; y una regla con cuatro `:not()` pesa
-  más que las puntuales, porque cada `:not()` suma la especificidad de su argumento.
-  El color del texto de un botón lo manda **su propio fondo**, no el tema.
-  Quedan fuera a propósito el montaje Tesla y las certificaciones, que tienen sistema
-  de diseño propio y son documentos de referencia: se excluyen con `:has()`.
-  El formulario de contacto es un iframe de Google, de otro origen: **se queda blanco**
-  y se le pone marco para que parezca una tarjeta y no un agujero.
+- **No hay sitio de presentación desde el 6 dic 2026.** Se borraron `landing.html`, las
+  nueve páginas de `frontend/pages/`, sus 13 hojas y 7 scripts propios y sus pruebas. Lo
+  que contaban vive en `reigel/cards.py` (tarjetas que /ia muestra; ver `card_select.py`).
+  `seo.LEGACY_PAGES` lleva cada dirección vieja (`/captacion`, `/empresa`, `/equipo`,
+  `/soluciones`, `/proceso`, `/contacto`, `/preguntas` y las dos de `/soluciones/…`) con
+  **302** a `/ia?tarjeta=<id>`; `ia.js` (`openRequestedCard`) solo acepta ids del catálogo
+  y abre una conversación en blanco con esa tarjeta. `PUBLIC_PAGES` de
+  `scripts/public_gate.py` tiene que coincidir con `LEGACY_PAGES`, o la redirección no
+  llega a quien entra por un enlace viejo. El 404 es una página propia en `seo.py`.
+  El formulario de Google ya no se enmarca: la tarjeta de evaluación lo abre en otra
+  pestaña, y la excepción `frame-src` de `/contacto` se fue con él. Una acción de tarjeta
+  nunca apunta a una dirección retirada (rebotaría en círculo). El aviso «no es un sitio
+  oficial de Power Solar» vive en el pie de `/ia`. Sin página indexable hasta la portada
+  de /ia: `seo.INDEXABLE` está vacío y el sitemap no lista nada.
+  Quedan reglas muertas del sitio en hojas compartidas (`uiverse-components.css`,
+  `solar-theme.css`, selectores `.corporate-body`/`.corp-`), mezcladas con las que usan
+  `/chat` y `/app`.
 - `scripts/auditar_contraste.js`: el criterio de terminado, no la vista. Se pega en la
   consola y devuelve los textos que no llegan a 4,5:1 (3:1 si son grandes). Resuelve el
   fondo subiendo por el árbol y **lee las paradas de los degradados**; lo que va sobre
@@ -128,38 +100,7 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
 - `/` y `/ia`: conversación generativa; no reserva, no deriva a humanos, no
   registra bajas ni solicitudes de privacidad, y lo remite a `/chat` («Citas y
   equipo»). `/chat`: chat de coordinación con reserva, atención humana, baja y
-  privacidad. `/captacion` es el inicio, y empresa, soluciones, evaluación, equipo,
-  preguntas y contacto vuelven a tener dirección propia desde el 29 de noviembre de
-  2026: se fundieron el 27 y se separaron dos días después. `PUBLIC_PAGES` en `seo.py`
-  y en `scripts/public_gate.py` tienen que coincidir o la demostración publicada da 404.
-  El armazón es `landing.html`: lo que hay entre `corporate:content:start` y `:end` es
-  el inicio, y cualquier otra página inyecta `frontend/pages/<clave>.html` en ese hueco.
-  Un `h1` por página. El armazón lo comparten las nueve, así que **sus enlaces van a
-  rutas, nunca a anclas**: un `#equipo` en el pie funciona en una página y muere en las
-  otras ocho. Al mover contenido entre páginas, rehacer el mapa `id → página` y
-  reescribir las anclas que lo crucen: al separar aparecieron 78 enlaces muertos de
-  golpe, todos invisibles mientras todo vivía en una página.
-  La excepción `frame-src` del formulario de Google la lleva `/contacto` en `api.py`,
-  que es donde está el `iframe`: si el formulario se muda, se muda con él o queda
-  bloqueado.
-  Los pies de foto dicen «imagen de referencia» **una vez**, en la primera foto de la
-  página, y esa fija la convención: el 29 nov 2026 eran 16 de 26 pies, nueve de ellos
-  sin nada más que esa frase. Quitar un aviso no es lo mismo que dejar de repetirlo.
-  **El acabado negro se cuenta en un solo sitio**: `/soluciones`, en `.sc-macro`
-  —el borde, la esquina y la unión—, con la entradilla «Negra de punta a punta»
-  fundida en su cabecera el 29 nov 2026: eran dos antetítulos acabados en «de cerca»
-  y la misma frase, uno pegado al otro. Desde el 2 dic 2026 `.sc-macro` es una **lista
-  estática** —su motor de scroll se retiró con el resto del WebGL—: los tres detalles
-  (borde, esquina, unión) se leen quietos. Lo decían tres bloques en unos 9 100 px: el de
-  `/captacion` (`.tx-surface` y `.sc-edge`) y el de `/empresa` (`#estetica-refinada`,
-  con una ficha que repetía los mismos tres datos que `.tx-specs` del inicio). Los dos
-  se quitaron el 29 nov 2026 y ahora enlazan allí. `/captacion` conserva Power Zones,
-  que es técnico y diferencial, y `/empresa` se queda con la ingeniería, que es lo que
-  promete su titular. Al borrar marcado, mirar qué CSS y JavaScript quedan huérfanos:
-  es la misma disciplina con que el 2 dic 2026 se retiraron los efectos y sus archivos.
-  `/soluciones/certificaciones`: documentos de certificación del fabricante, transcritos
-  con su referencia y enlazados a `energylibrary.tesla.com`. Solo equipos que Team Caguas
-  instala, y cada norma dice también lo que **no** significa.
+  privacidad.
 
 ## Datos y seguridad
 
@@ -193,13 +134,13 @@ Get-ChildItem frontend/js -Filter *.js | ForEach-Object { node --check $_.FullNa
 node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 ```
 
-Los comodines cubren los archivos nuevos sin editar este bloque. El 2 de diciembre
-de 2026, tras simplificar el sitio público (fuera todo el WebGL y el movimiento de
-scroll): 1207 pruebas de Python, 21 archivos JavaScript sin errores de sintaxis y 34
-pruebas de Node en cuatro archivos (`frontend_chat`, `frontend_ia`, `frontend_learning`,
-`frontend_operations`). La simplificación borró 6 JS y 5 CSS de efectos, los recortes
-del anillo, `scripts/preparar_anillo.py` y `tests/test_scroll_cinema.py` (eran 8
-pruebas: de 1215 a 1207; de 22 a 21 archivos JS).
+Los comodines cubren los archivos nuevos sin editar este bloque. El 6 de diciembre
+de 2026, tras retirar el sitio de presentación: 1218 pruebas de Python, 11 archivos
+JavaScript sin errores de sintaxis y 34 pruebas de Node en cuatro archivos
+(`frontend_chat`, `frontend_ia`, `frontend_learning`, `frontend_operations`). La retirada
+borró 7 JS, 13 CSS, el armazón, las nueve páginas y cinco archivos de pruebas que solo
+describían esas páginas; las reglas que seguían vigentes (citas a `/chat`, jerga, la
+puerta pública) se pasaron a las tarjetas y a `/ia`.
 
 **Dos pruebas necesitan Ollama en marcha** y no lo dicen al fallar:
 `test_budget.py::test_the_draft_route_refuses_instead_of_drafting_without_its_rules`

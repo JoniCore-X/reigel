@@ -554,23 +554,23 @@ def test_status_creates_no_visitor_session(client, monkeypatch):
         assert db.execute("SELECT count(*) FROM ai_visitors").fetchone()[0] == 0
 
 
-# --- The model-error notice stays visible at every width ---
+# --- The model-error notice: sidebar on screen, printed on export ---
+# El 6 dic 2026 el titular quitó el aviso del pie de la pantalla. Sigue en la página
+# (pie del menú lateral) y en todo PDF exportado.
 
-def test_model_error_notice_is_never_hidden_by_css():
+def test_model_error_notice_is_in_the_sidebar_and_in_every_export(client):
     import re
     from pathlib import Path
 
+    page = client.get("/ia").text
+    notice = re.search(r'<p class="ia-sidebar-notice">.*?</p>', page, re.S).group(0)
+    assert "puede equivocarse" in notice and "no es un sitio oficial de Power Solar" in notice
+    side = re.search(r'<footer class="ia-sidebar-foot">.*?</footer>', page, re.S).group(0)
+    assert notice in side
+    assert "puede equivocarse" in re.search(r'<p class="ia-disclaimer">.*?</p>', page, re.S).group(0)
     css = (Path(__file__).resolve().parent.parent / "frontend" / "css" / "ia.css").read_text(encoding="utf-8")
-    blocks = re.findall(r"([^{}]*\.ia-disclaimer[^{}]*)\{([^{}]*)\}", css)
-    assert blocks
-    for selector, body in blocks:
-        assert not re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", body), selector.strip()
-        size = re.search(r"font-size\s*:\s*(\d+)px", body)
-        assert not size or int(size.group(1)) >= 11, selector.strip()
-
-
-def test_model_error_notice_is_in_the_page(client):
-    assert "puede equivocarse" in client.get("/ia").text
+    printed = re.search(r"@media print\s*\{.*?\.ia-body \.ia-disclaimer\s*\{([^}]*)\}", css, re.S)
+    assert printed and "display: block !important" in printed.group(1)
 
 
 # --- Privacy: /ia has no consent flow, so contact data is hidden before it is stored ---

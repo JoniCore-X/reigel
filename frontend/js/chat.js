@@ -208,7 +208,7 @@
   function closed() {
     clearInterval(chat.poll);
     document.querySelectorAll('[data-open-chat]').forEach(button => button.setAttribute('aria-expanded','false'));
-    if (panel.dataset.chatPage === 'true') { location.assign('/captacion'); return; }
+    if (panel.dataset.chatPage === 'true') { location.assign('/ia'); return; }
     chat.returnFocus?.focus();
   }
 

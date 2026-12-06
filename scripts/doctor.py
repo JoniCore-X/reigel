@@ -38,7 +38,7 @@ REQUIRED_FILES = (
     "reigel/conversation.py",
     "reigel/webchat.py",
     "frontend/index.html",
-    "frontend/landing.html",
+    "frontend/ia.html",
     "frontend/js/app.js",
     "frontend/js/chat.js",
     "tests/test_core.py",

@@ -60,7 +60,9 @@ def test_fixed_texts_shown_to_people_avoid_jargon():
     from reigel.knowledge import TECHNICAL_TOPICS
     texts = [topic["answer"] for topic in TECHNICAL_TOPICS.values() if "answer" in topic]
     texts.append((ROOT / "reigel" / "webchat.py").read_text(encoding="utf-8"))
-    texts.append((ROOT / "frontend" / "pages" / "soluciones.html").read_text(encoding="utf-8"))
+    # Desde el 6 dic 2026 el texto de /soluciones (y del resto del sitio) son las tarjetas.
+    from reigel.cards import CARDS
+    texts.extend(" ".join([card["title"], card["body"], *(card.get("points") or ())]) for card in CARDS)
     for text in texts:
         lowered = text.lower()
         for word in JARGON:

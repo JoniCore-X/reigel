@@ -1,6 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from html.parser import HTMLParser
 
 import pytest
 from fastapi.testclient import TestClient
@@ -39,35 +38,39 @@ def next_slot(store, advisor):
     return store.slots(advisor["id"], day)["slots"][0]["start_at"]
 
 
-def test_public_header_keeps_existing_booking_chat_and_private_app(system):
+def test_the_old_public_pages_redirect_to_their_card_in_ia(system):
+    """El sitio de presentación se retiró el 6 dic 2026: cada dirección vieja lleva a
+    /ia con su tarjeta abierta, con 302 para que una vuelta atrás no quede cacheada."""
+    from reigel.cards import BY_ID
+    from reigel.seo import LEGACY_PAGES
+
     app, *_ = system
     with TestClient(app) as client:
-        landing = client.get("/captacion")
-        assert landing.status_code == 200
-        assert 'id="public-menu-toggle"' in landing.text
-        for path in ("/captacion", "/empresa", "/equipo", "/soluciones", "/proceso", "/contacto", "/preguntas", "/app"):
-            assert f'href="{path}"' in landing.text, path
-        # El acceso genérico «Habla con R.E.I.G.E.L.» del encabezado lleva a la
-        # conversación generativa /ia (1 dic 2026); el diálogo de ventas y su reserva
-        # siguen en el shell para los botones contextuales de equipo/soluciones.
-        assert 'href="/ia"' in landing.text
-        assert 'id="reigel-chat"' in landing.text
-        assert 'id="chat-form"' in landing.text
-        assert 'id="chat-book-form"' in landing.text
-        assert 'href="/contacto#privacidad"' in landing.text
-        assert '/static/js/header-menu.js' in landing.text
-        header_script = client.get("/static/js/header-menu.js")
-        assert header_script.status_code == 200
-        assert "aria-expanded" in header_script.text
-        assert "Escape" in header_script.text
-        assert "setBackgroundInert" in header_script.text
-        assert "restoreFocus" in header_script.text
-        assert "event.shiftKey" in header_script.text
-        assert client.get("/static/css/corporate.css").status_code == 200
+        assert len(LEGACY_PAGES) == 9
+        for path, card in LEGACY_PAGES.items():
+            response = client.get(path, follow_redirects=False)
+            assert response.status_code == 302, path
+            assert response.headers["location"] == "/ia?tarjeta=" + card, path
+            assert card in BY_ID, path
+        # Un parámetro no elige el destino.
+        response = client.get("/captacion?tarjeta=otra", follow_redirects=False)
+        assert response.headers["location"] == "/ia?tarjeta=inicio-propuesta"
+        for gone in ("/static/landing.html", "/static/js/corporate.js", "/static/css/public-dark.css"):
+            assert client.get(gone).status_code == 404, gone
 
         workspace = client.get("/app")
         assert workspace.status_code == 200
         assert 'id="login-screen"' in workspace.text
+
+
+def test_an_unknown_page_answers_404_without_the_retired_shell(system):
+    app, *_ = system
+    with TestClient(app) as client:
+        response = client.get("/no-existe", headers={"accept": "text/html"})
+        assert response.status_code == 404
+        assert 'href="/ia"' in response.text
+        assert "no-existe" not in response.text
+        assert response.headers["x-robots-tag"] == "noindex, nofollow"
 
 
 def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system):
@@ -82,7 +85,7 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert 'id="ia-shell"' in page.text
         assert 'id="ia-thread"' in page.text
         assert 'id="ia-form"' in page.text
-        assert 'src="/static/js/ia.js?v=21"' in page.text
+        assert 'src="/static/js/ia.js?v=22"' in page.text
         assert '<svg class="ia-title-mark"' in page.text and '<svg class="ia-empty-logo"' in page.text
         assert 'id="ia-plus"' in page.text
         assert 'data-ia-menu="new"' in page.text
@@ -90,7 +93,7 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert 'data-ia-menu="export-pdf"' in page.text and 'data-ia-menu="export-txt"' in page.text
         assert 'data-ia-menu="docs"' not in page.text
         assert "Aún no disponible" in page.text
-        assert 'href="/captacion"' in page.text
+        assert "/captacion" not in page.text
         assert 'id="reigel-chat"' not in page.text
 
         chat = client.get("/chat")
@@ -105,10 +108,10 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert 'id="chat-form"' in chat.text
         assert "El historial de esta conversación se guarda para el equipo" in chat.text
         assert 'id="chat-session-state" hidden' in chat.text
-        assert 'src="/static/js/chat.js?v=10"' in chat.text
+        assert 'src="/static/js/chat.js?v=11"' in chat.text
         assert chat.text.index("/static/css/coordination-chat.css?v=4") > chat.text.index("/static/css/site-loader.css")
         assert 'data-book-step="3"' in chat.text and 'id="chat-book-progress" hidden' in chat.text
-        assert 'href="/captacion"' in chat.text
+        assert "/captacion" not in chat.text and 'href="/ia"' in chat.text
         assert 'href="/app"' in chat.text
         chat_script = client.get("/static/js/chat.js")
         assert chat_script.status_code == 200
@@ -123,64 +126,13 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert ".chat-page-conversation{height:100%;min-height:0" in chat_styles.text
         assert ".chat-page-main{width:100%;padding:0}" in chat_styles.text
 
-        marketing = client.get("/captacion")
-        assert marketing.status_code == 200
-        assert '<link rel="canonical" href="https://powersolar.example/captacion">' in marketing.text
-        assert '<meta property="og:url" content="https://powersolar.example/captacion">' in marketing.text
-        assert marketing.headers["link"] == "<https://powersolar.example/captacion>; rel=\"canonical\""
-        assert client.get("/sitemap.xml").text.count("https://powersolar.example/captacion") == 1
-        assert "https://powersolar.example/</loc>" not in client.get("/sitemap.xml").text
+        # Sin sitio de presentación no hay página indexable todavía: ni canonical ni sitemap.
+        assert "<loc>" not in client.get("/sitemap.xml").text
+        assert client.get("/captacion", follow_redirects=False).status_code == 302
 
         workspace = client.get("/app")
-        assert 'href="/captacion" class="text-link">← Ver página de captación' in workspace.text
-        assert 'class="capture-link" href="/captacion"' in workspace.text
-
-
-def test_public_intent_selector_sends_its_question_without_collecting_contact_data(system):
-    app, *_ = system
-    expected_prompts = (
-        "Quiero entender cómo evaluar el consumo y los costos de energía de mi hogar.",
-        "Quiero explorar qué tendría que evaluar para tener respaldo durante apagones.",
-        "Quiero orientación para explorar sistemas solares para mi hogar.",
-        "No sé qué necesito y quisiera orientación sobre las opciones para mi hogar.",
-    )
-    with TestClient(app) as client:
-        solutions = client.get("/soluciones")
-        assert solutions.status_code == 200
-
-        class PrefillButtons(HTMLParser):
-            def __init__(self):
-                super().__init__()
-                self.buttons = []
-
-            def handle_starttag(self, tag, attrs):
-                attributes = dict(attrs)
-                if "data-chat-prefill" in attributes:
-                    assert tag == "button"
-                    self.buttons.append(attributes)
-
-        selector = PrefillButtons()
-        selector.feed(solutions.text)
-        intents = [button for button in selector.buttons if "intent-option" in button.get("class", "").split()]
-        assert len(intents) == 4
-        assert {button["data-chat-prefill"] for button in intents} == set(expected_prompts)
-        assert "Quiero entender cómo funciona un sistema solar con batería en una casa." in {
-            button["data-chat-prefill"] for button in selector.buttons
-        }
-        for button in selector.buttons:
-            assert button.get("type") == "button"
-            assert "data-open-chat" in button
-            assert button.get("aria-controls") == "reigel-chat"
-            assert "data-chat-prompt" not in button
-            assert "name" not in button
-
-        assert '/static/js/chat.js' in solutions.text
-        chat_script = client.get("/static/js/chat.js")
-        assert chat_script.status_code == 200
-        assert "const prompt = event?.currentTarget?.dataset.chatPrefill;" in chat_script.text
-        assert "if (prompt) await send(prompt);" in chat_script.text
-        # /ia only auto-sends with the one-time authorization left by this click (same tab, 30 s).
-        assert "sessionStorage.setItem('ia:autosend'" in chat_script.text
+        assert "/captacion" not in workspace.text
+        assert 'class="capture-link" href="/ia"' in workspace.text
 
 
 def test_password_hashed_session_cookie_and_logout(system):
@@ -198,15 +150,15 @@ def test_password_hashed_session_cookie_and_logout(system):
         assert client.get("/api/auth/me").status_code == 401
 
 
-def test_google_form_frame_permission_is_limited_to_contact_page(tmp_path, monkeypatch):
+def test_no_page_may_frame_anything(tmp_path, monkeypatch):
     monkeypatch.setattr("reigel.api.load_environment", lambda: None)
     monkeypatch.setenv("REIGEL_ENV", "local")
     monkeypatch.delenv("SITE_URL", raising=False)
     app = create_app(tmp_path / "frame-policy.sqlite3")
     with TestClient(app) as client:
-        for path, expected_status in (("/contacto", 200), ("/contacto?utm_source=test", 200),
-                                      ("/captacion", 200), ("/empresa", 200), ("/equipo", 200),
-                                      ("/soluciones", 200), ("/proceso", 200), ("/preguntas", 200), ("/", 200),
+        # El iframe del formulario de Google se fue con /contacto el 6 dic 2026.
+        for path, expected_status in (("/contacto", 302), ("/contacto?utm_source=test", 302),
+                                      ("/captacion", 302), ("/ia", 200), ("/chat", 200), ("/", 200),
                                       ("/app", 200), ("/health", 200), ("/api/auth/me", 401)):
             response = client.get(path, follow_redirects=False)
             assert response.status_code == expected_status, path
@@ -215,8 +167,7 @@ def test_google_form_frame_permission_is_limited_to_contact_page(tmp_path, monke
                 for directive in response.headers["content-security-policy"].split(";")
                 if (parts := directive.split())
             }
-            expected_frames = ["'self'", "https://docs.google.com"] if path.startswith("/contacto") else ["'self'"]
-            assert directives["frame-src"] == expected_frames, path
+            assert directives["frame-src"] == ["'self'"], path
             assert directives["default-src"] == ["'self'"]
             assert directives["script-src"] == ["'self'"]
             assert directives["connect-src"] == ["'self'"]

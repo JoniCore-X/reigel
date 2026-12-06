@@ -177,11 +177,10 @@ def create_app(db_path=None, *, load_env=None):
     async def boundaries(request: Request, call_next):
         # Audit rows keep only the truncated network of the client (IPv4 /24, IPv6 /48).
         CLIENT_NET.set(client_network(request.client.host if request.client else None))
-        # El formulario de Google vuelve a tener su propia dirección el 29 de noviembre
-        # de 2026, y la excepción vuelve con él: solo `/contacto` enmarca. Esto estrecha
-        # la política, porque `/captacion` la llevaba sin usarla desde que el formulario
-        # se mudó. Sigue sin alcanzar al CRM ni a ninguna otra ruta.
-        frame_sources = "'self' https://docs.google.com" if request.url.path == "/contacto" else "'self'"
+        # Ninguna página enmarca nada desde el 6 de diciembre de 2026: con el sitio de
+        # presentación se fue el iframe del formulario de Google, que la tarjeta de
+        # evaluación abre ahora en su propia pestaña. La excepción de `/contacto` se fue con él.
+        frame_sources = "'self'"
         headers = {
             "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin",
             "Permissions-Policy": "camera=(), microphone=(), geolocation=()",

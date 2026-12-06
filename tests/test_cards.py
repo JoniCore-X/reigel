@@ -56,6 +56,15 @@ def test_every_card_image_exists():
             assert card.get("image_alt"), card["id"]
 
 
+def test_no_card_action_points_at_a_retired_page():
+    # Una acción a una página retirada rebotaría a /ia con otra tarjeta: un círculo.
+    from reigel.seo import LEGACY_PAGES
+
+    for card in CARDS:
+        href = (card.get("action") or {}).get("href", "")
+        assert href.split("#")[0].split("?")[0] not in LEGACY_PAGES, (card["id"], href)
+
+
 def test_card_actions_only_go_to_safe_destinations():
     for card in CARDS:
         action = card.get("action")
@@ -67,7 +76,9 @@ def test_card_actions_only_go_to_safe_destinations():
 
 
 def test_the_two_next_step_cards_exist():
-    assert BY_ID["evaluacion-gratuita"]["action"]["href"] == "/contacto#evaluacion"
+    # Desde el 6 dic 2026 no hay página de contacto que enmarque el formulario: la
+    # tarjeta de evaluación abre el formulario de Google en su propia pestaña.
+    assert BY_ID["evaluacion-gratuita"]["action"]["href"].startswith("https://docs.google.com/forms/")
     assert BY_ID["citas-y-equipo"]["action"]["href"] == "/chat"
 
 

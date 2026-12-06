@@ -662,20 +662,8 @@
       find('ia-owner').textContent = 'Sesión temporal de visitante';
       find('ia-retention').textContent = `Las conversaciones se conservan ${data.retention_days || 7} días desde la última actividad.`;
     }
-    applyBackLink();
   }
 
-  function applyBackLink() {
-    const link = find('ia-back');
-    try {
-      const origin = location.origin;
-      const own = new Set(['/', '/ia', '/chat']);
-      if (document.referrer) {
-        const target = new URL(document.referrer);
-        if (target.origin === origin && target.pathname !== location.pathname && !own.has(target.pathname)) link.href = target.href;
-      }
-    } catch { /* Keep the default destination. */ }
-  }
 
   async function selectConversation(id) {
     const view = nextView();
@@ -1446,6 +1434,39 @@
     }
   }
 
+  // Las direcciones del sitio de presentación (retirado el 6 dic 2026) redirigen aquí
+  // con ?tarjeta=<id>. Solo se acepta un id del catálogo; cualquier otro valor se ignora.
+  // Se abre una conversación en blanco con esa tarjeta arriba, en vez de la última.
+  function openRequestedCard() {
+    let id = null;
+    try {
+      const url = new URL(location.href);
+      id = url.searchParams.get('tarjeta');
+      if (!id) return false;
+      url.searchParams.delete('tarjeta');
+      history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
+    } catch { return false; }
+    const card = state.cards.get(id);
+    if (!card) return false;
+    state.activeId = null;
+    state.messages = [];
+    renderMessages();
+    renderHistory();
+    const opened = document.createElement('section');
+    opened.className = 'ia-opened';
+    opened.setAttribute('aria-label', card.title);
+    const lead = document.createElement('p');
+    lead.className = 'ia-opened-lead';
+    lead.textContent = 'Esto es lo que buscabas. Pregúntame lo que quieras sobre ello.';
+    const row = document.createElement('div');
+    row.className = 'ia-cards';
+    row.setAttribute('role', 'list');
+    row.append(cardNode(card));
+    opened.append(lead, row);
+    thread.prepend(opened);
+    return true;
+  }
+
   function prefill() {
     const query = new URLSearchParams(location.search).get('q');
     if (!query) return;
@@ -1486,7 +1507,9 @@
       applyAttachLimits(data.attachments);
       state.conversations = Array.isArray(data.conversations) ? data.conversations : [];
       renderHistory();
-      if (state.conversations.length) {
+      if (openRequestedCard()) {
+        // La tarjeta pedida ya pintó una conversación en blanco.
+      } else if (state.conversations.length) {
         await selectConversation(state.conversations[0].id);
       } else {
         state.activeId = null;

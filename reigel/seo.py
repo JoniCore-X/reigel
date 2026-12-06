@@ -5,34 +5,59 @@ from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 FAVICON = FRONTEND / "assets" / "power-solar" / "favicon-32.png"
-NOT_FOUND = ("Página no encontrada | Power Solar · Team Caguas",
-             "La dirección que buscas no está disponible. Vuelve al inicio o continúa por las secciones del sitio.")
 
-# Routes and fragments are a closed set. Request parameters never select files.
-PUBLIC_PAGES = {
-    "/captacion": ("inicio", "Power Solar | Team Caguas", "Conoce a Power Solar · Team Caguas, explora opciones de energía para tu hogar en Puerto Rico y cómo solicitar orientación."),
-    "/empresa": ("empresa", "Empresa | Power Solar · Team Caguas", "Conoce el enfoque de orientación y atención de Power Solar · Team Caguas para hogares de Puerto Rico."),
-    "/equipo": ("equipo", "Equipo | Power Solar · Team Caguas", "Conoce a Team Caguas, su forma de orientar y cómo coordinar una evaluación para tu hogar o negocio en Puerto Rico."),
-    "/soluciones": ("soluciones", "Soluciones | Power Solar · Team Caguas", "Información para evaluar energía solar, respaldo y consumo de tu hogar con Power Solar · Team Caguas."),
-    "/proceso": ("proceso", "Evaluación | Power Solar · Team Caguas", "Conoce el proceso de orientación, evaluación y revisión de una propuesta de energía para tu hogar."),
-    "/contacto": ("contacto", "Contacto | Power Solar · Team Caguas", "Comparte tu interés mediante el formulario de Power Solar o conversa con R.E.I.G.E.L. para coordinar una evaluación."),
-    "/preguntas": ("preguntas", "Preguntas frecuentes | Power Solar · Team Caguas", "Respuestas sobre evaluación, consumo, respaldo, contacto y condiciones de una propuesta de energía solar."),
-    "/soluciones/tesla-panel-mount-flat": ("panel-mount-flat", "Tesla Panel Mount Flat | Power Solar · Team Caguas", "Cómo funciona esta estructura para techos de madera de baja pendiente, sus piezas, normas y condiciones. Requiere evaluación estructural."),
-    "/soluciones/certificaciones": ("certificaciones", "Certificaciones de los equipos | Power Solar · Team Caguas", "Los documentos de certificación del fabricante para los equipos Tesla que instala Team Caguas, con su referencia, sus normas y qué no significa cada una."),
+# El 6 de diciembre de 2026 el sitio de presentación se retiró entero: lo que contaba
+# vive en el catálogo de tarjetas (cards.py) y lo enseña la IA en /ia. Cada dirección
+# vieja redirige con 302 a /ia con su tarjeta abierta. 302 y no 301 a propósito: el 29
+# de noviembre una vuelta atrás salió barata justo porque nada quedó cacheado con fuerza.
+# Conjunto cerrado: ningún parámetro de la petición elige el destino.
+LEGACY_PAGES = {
+    "/captacion": "inicio-propuesta",
+    "/empresa": "empresa-power-solar",
+    "/equipo": "equipo-team-caguas",
+    "/soluciones": "areas-soluciones",
+    "/proceso": "evaluacion-gratuita",
+    "/contacto": "contacto-directo",
+    "/preguntas": "pregunta-preparar-evaluacion",
+    "/soluciones/tesla-panel-mount-flat": "panel-mount-flat",
+    "/soluciones/certificaciones": "certificaciones-resumen",
 }
-# El 29 de noviembre de 2026 las seis secciones vuelven a tener dirección propia.
-# Haber redirigido con 302 y no con 301 es lo que hace esta vuelta barata: un 301
-# se habría quedado cacheado con fuerza en el navegador de quien visitara el sitio
-# esos dos días, y hoy esas personas seguirían aterrizando en el ancla.
-# Subpáginas que marcan su sección en el menú.
-NAV_PARENT = {"panel-mount-flat": "soluciones", "certificaciones": "soluciones"}
-CONTENT_START = "<!--corporate:content:start-->"
-CONTENT_END = "<!--corporate:content:end-->"
+
+# Hasta la fase de la portada indexable no hay página pública que indexar.
+INDEXABLE = ()
+
+NOT_FOUND_HTML = """<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Página no encontrada | Power Solar · Team Caguas</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1530;
+         color: #eef3ff; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 32rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+  p { color: #c5d2f0; margin: 0 0 1.5rem; }
+  a { display: inline-block; padding: .75rem 1.25rem; border-radius: 999px; background: #2f6bff;
+      color: #fff; text-decoration: none; font-weight: 600; }
+  a:focus-visible { outline: 3px solid #ffb36b; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Esta página ya no existe</h1>
+  <p>Todo lo que buscas sobre energía solar y respaldo para tu hogar te lo cuenta R.E.I.G.E.L.</p>
+  <a href="/ia">Conversar con R.E.I.G.E.L.</a>
+</main>
+</body>
+</html>
+"""
 
 
 def public_origin(store):
@@ -54,43 +79,14 @@ def public_origin(store):
     return value if not parsed.query and not parsed.fragment and parsed.path in {"", "/"} else ""
 
 
-def render_shell(store, page_key, title, description, *, status=200, canonical_path=None):
-    content = (FRONTEND / "landing.html").read_text(encoding="utf-8")
-    if content.count(CONTENT_START) != 1 or content.count(CONTENT_END) != 1:
-        raise RuntimeError("El shell corporativo necesita un único bloque de contenido.")
-    before, _, remainder = content.partition(CONTENT_START)
-    home_content, _, after = remainder.partition(CONTENT_END)
-    page_content = home_content if page_key == "inicio" else (FRONTEND / "pages" / f"{page_key}.html").read_text(encoding="utf-8")
-    content = before + CONTENT_START + page_content + CONTENT_END + after
-    content = content.replace("{{page_title}}", escape(title, quote=True))
-    content = content.replace("{{page_description}}", escape(description, quote=True))
-    content = content.replace(' aria-current="page"', "")
-    nav_key = NAV_PARENT.get(page_key, page_key)
-    content = content.replace(f'data-site-page="{nav_key}"', f'data-site-page="{nav_key}" aria-current="page"')
-    origin = public_origin(store)
-    headers = {}
-    if origin and canonical_path:
-        canonical = origin + canonical_path
-        metadata = (f'<link rel="canonical" href="{escape(canonical, quote=True)}">\n'
-                    f'<meta property="og:url" content="{escape(canonical, quote=True)}">')
-        content = content.replace("</head>", metadata + "\n</head>")
-        headers["Link"] = f'<{canonical}>; rel="canonical"'
-    else:
-        headers["X-Robots-Tag"] = "noindex, nofollow"
-    # Las páginas se validan siempre, para que una actualización no siga enlazando recursos viejos.
-    headers["Cache-Control"] = "no-store" if canonical_path is None else "no-cache"
-    return HTMLResponse(content, status_code=status, headers=headers)
-
-
-def landing_response(store, page_path="/captacion"):
-    page_key, title, description = PUBLIC_PAGES[page_path]
-    return render_shell(store, page_key, title, description, canonical_path=page_path)
-
-
-def not_found_response(store):
-    title, description = NOT_FOUND
+def not_found_response(store=None):
     # The requested path is never reflected back into the response.
-    return render_shell(store, "404", title, description, status=404)
+    return HTMLResponse(NOT_FOUND_HTML, status_code=404,
+                        headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"})
+
+
+def legacy_target(page_path):
+    return "/ia?tarjeta=" + LEGACY_PAGES[page_path]
 
 
 def _wants_html(request):
@@ -111,14 +107,16 @@ def register_routes(app):
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
 
     # Closures expose no page/file selector as a FastAPI query parameter.
-    def page_endpoint(page_path):
-        async def public_page():
-            return landing_response(app.state.store, page_path)
-        return public_page
+    def legacy_endpoint(page_path):
+        target = legacy_target(page_path)
 
-    for page_path, (page_key, _, _) in PUBLIC_PAGES.items():
-        app.add_api_route(page_path, page_endpoint(page_path), methods=["GET"],
-                          include_in_schema=False, name=f"corporate_{page_key}")
+        async def legacy_page():
+            return RedirectResponse(target, status_code=302, headers={"Cache-Control": "no-store"})
+        return legacy_page
+
+    for page_path, card in LEGACY_PAGES.items():
+        app.add_api_route(page_path, legacy_endpoint(page_path), methods=["GET"],
+                          include_in_schema=False, name="legacy_" + card)
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
@@ -130,7 +128,7 @@ def register_routes(app):
         origin = public_origin(app.state.store)
         text = "User-agent: *\nDisallow: /\n"
         if origin:
-            allows = "".join(f"Allow: {path}\n" for path in PUBLIC_PAGES)
+            allows = "".join(f"Allow: {path}\n" for path in INDEXABLE)
             text = (f"User-agent: *\n{allows}Disallow: /$\nDisallow: /app\nDisallow: /api/\n"
                     f"Disallow: /webhooks/\nSitemap: {origin}/sitemap.xml\n")
         return PlainTextResponse(text)
@@ -140,6 +138,6 @@ def register_routes(app):
         origin = public_origin(app.state.store)
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         if origin:
-            body += "".join(f"<url><loc>{escape(origin + path)}</loc></url>" for path in PUBLIC_PAGES)
+            body += "".join(f"<url><loc>{escape(origin + path)}</loc></url>" for path in INDEXABLE)
         body += "</urlset>"
         return Response(body, media_type="application/xml")

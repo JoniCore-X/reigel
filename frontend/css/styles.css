@@ -111,9 +111,3 @@ dialog.reigel-chat{position:fixed;inset:auto 24px 24px auto;margin:0;padding:0;w
   .knowledge-source{grid-template-columns:1fr;gap:9px}.knowledge-source>.badge{justify-self:start;grid-row:1}.knowledge-source h3{font-size:13px}
 }
 
-/* CTA fijo en móvil (data-mobile-cta): barra inferior que aparece al bajar. */
-.mobile-cta{position:fixed;left:12px;right:12px;bottom:12px;z-index:19;display:none;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;border-radius:12px;background:var(--orange,#ff7a1a);color:#03060d;font-size:15px;font-weight:700;letter-spacing:-.01em;text-decoration:none;box-shadow:0 10px 30px #00000066}
-.mobile-cta span{font-size:18px;line-height:1}
-.show-mobile-cta .mobile-cta{display:flex}
-.show-mobile-cta .chat-launcher{bottom:80px}
-@media (min-width:721px){.mobile-cta{display:none!important}.show-mobile-cta .chat-launcher{bottom:24px}}

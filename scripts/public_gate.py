@@ -29,7 +29,10 @@ CONNECT_TIMEOUT = 10
 READ_TIMEOUT = 300  # A streamed /ia reply may take a while between sentences.
 CHUNK = 8192
 
-# Mirrors reigel/seo.py PUBLIC_PAGES plus the AI conversation. Exact, case-sensitive.
+# Mirrors reigel/seo.py LEGACY_PAGES. El sitio de presentación se retiró el 6 dic 2026
+# y estas direcciones solo devuelven un 302 a /ia con su tarjeta; tienen que seguir
+# pasando por la puerta para que quien llegue por un enlace viejo reciba la redirección.
+# Exact, case-sensitive.
 PUBLIC_PAGES = frozenset({
     "/captacion",
     "/empresa", "/equipo", "/soluciones", "/proceso", "/contacto", "/preguntas",
@@ -39,18 +42,12 @@ READ_EXACT = PUBLIC_PAGES | {
     "/", "/ia", "/robots.txt", "/sitemap.xml", "/favicon.ico",
     "/api/ia/bootstrap", "/api/ia/status", "/api/ia/conversations", "/api/ia/suggestions",
 }
-# Only the stylesheets and scripts that the public pages and /ia reference.
+# Only the stylesheets and scripts that /ia references.
 STATIC_CSS = frozenset({
-    "certificaciones", "coordination-chat", "corporate", "dark-mode", "energy-scene", "energy-view",
-    "google-form", "ia", "panel-mount", "power-solar-identity", "public-header", "public-intents",
-    "public-shell", "reigel-loader", "site-loader", "solar-theme", "styles", "system-showcase",
-    "tesla-experience", "theme-switch", "uiverse-components",
-    "display-type", "solar-hero", "public-dark",
+    "dark-mode", "ia", "reigel-loader", "site-loader", "solar-theme", "styles", "theme-switch",
 })
 STATIC_JS = frozenset({
-    "chat", "corporate", "energy-scene", "header-menu", "ia", "launcher-yield",
-    "panel-mount", "public-intents", "reigel-loader", "site-loader",
-    "theme", "mobile-cta",
+    "ia", "reigel-loader", "site-loader", "theme",
 })
 CONVERSATION = r"[0-9a-f]{32}"
 RE_ASSET = re.compile(r"/static/assets/power-solar/(?:(?:panel-mount|sistema)/)?[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg|svg)")
@@ -60,17 +57,11 @@ RE_CONVERSATION = re.compile(rf"/api/ia/conversations/{CONVERSATION}")
 RE_MESSAGES = re.compile(rf"/api/ia/conversations/{CONVERSATION}/messages")
 RE_ATTACH = re.compile(rf"/api/ia/conversations/{CONVERSATION}/attachments")
 RE_ATTACHMENT = re.compile(rf"/api/ia/conversations/{CONVERSATION}/attachments/{CONVERSATION}")
-# Lo vendorizado se sirve por ruta exacta, no por carpeta: desde el hero estático del
-# 2 dic 2026 (sin Three.js) la tipografía de los titulares es el único archivo de
-# `vendor/` que la página pública pide, y nombrarlo deja la puerta tan cerrada como estaba.
-VENDOR = frozenset({
-    "/static/assets/vendor/fonts/space-grotesk-latin-wght-normal.woff2",
-})
-# Publicar algo con licencia OFL obliga a que su licencia sea alcanzable.
-LICENSES = frozenset({
-    "/static/assets/licenses/uiverse-components.txt",
-    "/static/assets/licenses/space-grotesk-OFL.txt",
-})
+# Nada vendorizado: la tipografía de los titulares (Space Grotesk) solo la pedía el
+# sitio de presentación, retirado el 6 dic 2026, y con ella se fue la obligación de
+# publicar su licencia OFL. /ia no pide ningún archivo de `vendor/` ni de Uiverse.
+VENDOR = frozenset()
+LICENSES = frozenset()
 SAFE_PATH = re.compile(r"/[A-Za-z0-9._/-]*")
 SAFE_QUERY = re.compile(r"[A-Za-z0-9._~%+=&,-]*")
 

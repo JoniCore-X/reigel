@@ -74,14 +74,12 @@
 }
 :root[data-theme="dark"] .ia-body .ia-msg--assistant .ia-msg-body { color: var(--ink); }
 :root[data-theme="dark"] .ia-body :is(textarea, input) { background: transparent; color: var(--ink); }
-:root[data-theme="dark"] .ia-body .ia-back { color: var(--dark-link); }
 :root[data-theme="dark"] .ia-body :is(.ia-empty p, .ia-footnote, .ia-msg-state) { color: var(--muted); }
 :root[data-theme="dark"] .ia-body .ia-empty a { color: var(--dark-link); }
 
 @media (forced-colors: active) {
   :root[data-theme="dark"] :is(.workspace-body, .ia-body) * { forced-color-adjust: auto; }
 }
-:root[data-theme="dark"] .ia-body .ia-back { background: var(--dark-raised); border-color: #3a4d72; }
 :root[data-theme="dark"] .ia-body .ia-composer-shell { background: var(--dark-surface); border-color: #3a4d72; box-shadow: none; }
 
 /* Posición del interruptor en /ia: a la derecha, junto a «Citas y equipo». */

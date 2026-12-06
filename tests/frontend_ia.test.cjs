@@ -86,7 +86,7 @@ const messages = (id, reply) => [
 function harness(conversations, options = {}) {
   const ids = ['ia-thread', 'ia-empty', 'ia-scroll', 'ia-form', 'ia-text', 'ia-send', 'ia-send-label', 'ia-notice',
     'ia-counter', 'ia-history', 'ia-menu', 'ia-collapse', 'ia-scrim', 'ia-sidebar', 'ia-history-empty', 'ia-owner',
-    'ia-retention', 'ia-back', 'ia-actions-menu', 'ia-plus', 'ia-actions-copy', 'ia-actions-stop', 'ia-new', 'ia-search',
+    'ia-retention', 'ia-actions-menu', 'ia-plus', 'ia-actions-copy', 'ia-actions-stop', 'ia-new', 'ia-search',
     'ia-actions-pdf', 'ia-actions-txt', 'ia-print-title', 'ia-print-date',
     'ia-attach', 'ia-file', 'ia-attach-tray', 'ia-attach-chip', 'ia-attach-name', 'ia-attach-meta',
     'ia-attach-remove', 'ia-attach-error', 'ia-actions-files', 'ia-actions-files-desc'];

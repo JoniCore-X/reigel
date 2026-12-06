@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from reigel.seo import PUBLIC_PAGES
+from reigel.seo import LEGACY_PAGES
 
 SPEC = importlib.util.spec_from_file_location("public_gate", Path(__file__).resolve().parents[1] / "scripts" / "public_gate.py")
 gate = importlib.util.module_from_spec(SPEC)
@@ -15,11 +15,11 @@ CID = "0123456789abcdef0123456789abcdef"
 def test_gate_pages_match_the_app_public_pages():
     """La puerta tiene su propia copia de las rutas: si la aplicación añade o divide
     una página y la puerta no se entera, la demostración publicada da 404."""
-    assert gate.PUBLIC_PAGES == frozenset(PUBLIC_PAGES)
+    assert gate.PUBLIC_PAGES == frozenset(LEGACY_PAGES)
 
 
 @pytest.mark.parametrize("method,target", [
-    ("GET", "/"), ("GET", "/ia"), ("GET", "/ia?q=%C2%BFhola%3F"), ("GET", "/captacion"),
+    ("GET", "/"), ("GET", "/ia"), ("GET", "/ia?q=%C2%BFhola%3F"), ("GET", "/ia?tarjeta=panel-mount-flat"), ("GET", "/captacion"),
     ("GET", "/soluciones/tesla-panel-mount-flat"), ("GET", "/robots.txt"), ("GET", "/sitemap.xml"),
     ("GET", "/favicon.ico"), ("GET", "/static/css/ia.css?v=23"), ("HEAD", "/static/js/ia.js"),
     ("GET", "/static/assets/power-solar/panel-mount/base-foot.webp"),
@@ -81,17 +81,19 @@ def test_body_cap_is_the_visitor_file_limit_only_for_attachments():
     assert gate.body_limit("POST", f"/api/ia/conversations/{CID}/attachments?x=1", gate.MAX_BODY) == gate.MAX_BODY
     assert gate.body_limit("DELETE", f"/api/ia/conversations/{CID}/attachments/{CID}", gate.MAX_BODY) == gate.MAX_BODY
 
-def test_every_asset_the_public_shell_pide_pasa_por_la_puerta():
+def test_every_asset_ia_pide_pasa_por_la_puerta():
     """La puerta nombra una a una las hojas, los scripts y lo vendorizado que deja
-    pasar. Añadir un recurso a `landing.html` y olvidarlo aquí no rompe nada en local
-    —ahí no hay puerta— y en la demostración publicada da 404 en silencio: la página
-    carga pero sin escena, sin tipografía y sin estilos. Pasó el 27 de noviembre de
-    2026 con `solar-hero`, `display-type`, `scroll-cinema`, `solar-hero-3d`, Three.js
-    y la fuente."""
+    pasar. Añadir un recurso a la página y olvidarlo aquí no rompe nada en local
+    —ahí no hay puerta— y en la demostración publicada da 404 en silencio. Pasó el
+    27 de noviembre de 2026 con el shell del sitio de presentación; desde que se
+    retiró (6 dic 2026) la página pública es /ia, y también las fotos de sus tarjetas."""
     import re
 
-    shell = (Path(__file__).resolve().parents[1] / "frontend" / "landing.html").read_text(encoding="utf-8")
-    pedidos = set(re.findall(r'(?:href|src)="(/static/[^"?]+)', shell))
-    assert pedidos, "el shell tiene que pedir algo"
+    from reigel.cards import CARDS
+
+    page = (Path(__file__).resolve().parents[1] / "frontend" / "ia.html").read_text(encoding="utf-8")
+    pedidos = set(re.findall(r'(?:href|src)="(/static/[^"?]+)', page))
+    pedidos |= {card["image"] for card in CARDS if card.get("image")}
+    assert pedidos, "la página tiene que pedir algo"
     bloqueados = [ruta for ruta in sorted(pedidos) if not gate.decide("GET", ruta)]
-    assert not bloqueados, f"la puerta bloquea recursos que la portada pide: {bloqueados}"
+    assert not bloqueados, f"la puerta bloquea recursos que /ia pide: {bloqueados}"

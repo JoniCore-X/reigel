@@ -19,18 +19,6 @@ def client(tmp_path, monkeypatch):
     return TestClient(create_app(tmp_path / "official.sqlite3"))
 
 
-def test_contact_page_lists_every_service_center_beside_the_map(client):
-    page = client.get("/contacto").text
-    section = re.search(r'<section[^>]*id="centros".*?</section>', page, re.S).group(0)
-    assert section.count("<li>") == 13
-    for town in ("San Juan", "Bayamón", "Caguas", "Fajardo", "Guayama", "Ponce", "Yauco", "Mayagüez", "Moca", "Hatillo", "Isabela"):
-        assert f"<strong>{town}</strong>" in section
-    assert 'src="/static/assets/power-solar/mapa-centros-servicio-power-solar.png"' in section
-    assert "powersolarpr.com" in section and "Confirma dirección y horario" in section
-    image = client.get("/static/assets/power-solar/mapa-centros-servicio-power-solar.png")
-    assert image.status_code == 200 and image.content[:8] == b"\x89PNG\r\n\x1a\n"
-
-
 def test_ia_system_cards_use_local_official_illustrations_and_ask_without_figures(client):
     page = client.get("/ia").text
     for name in SYSTEM:
@@ -53,40 +41,14 @@ def test_every_official_asset_has_a_recorded_source():
         assert Path(name).name in sources, name
 
 
-def test_solutions_page_walks_through_the_battery_system_with_official_illustrations(client):
-    page = client.get("/soluciones").text
-    section = re.search(r'<section[^>]*id="como-funciona".*?</section>', page, re.S).group(0)
-    steps = re.findall(r'<li class="corp-system-step">.*?</li>', section, re.S)
-    assert len(steps) == len(SYSTEM)
-    for name, step in zip(SYSTEM, steps):
-        assert f'src="/static/assets/power-solar/sistema/{name}.png"' in step
-    text = re.sub(r"<[^>]+>", " ", section)
-    # Own explanatory text: no figures, prices or savings promises.
-    assert not re.search(r"\d|%|\$|ahorr|garant|gratis", text, re.I)
-    # Crédito visible retirado por el titular (21 nov 2026); la fuente sigue en SOURCES.md.
-    assert "Ilustraciones: Power Solar" not in section
-    assert "powersolarpr.com/placas-solares-para-casas" in (ASSETS / "SOURCES.md").read_text(encoding="utf-8")
-    assert "data-open-chat" in section and "data-chat-prefill" in section
-
-
-def test_company_page_attributes_published_facts_without_customer_or_staff_figures(client):
-    page = client.get("/empresa").text
-    company = re.search(r'<section class="corp-company".*?</section>', page, re.S).group(0)
-    projects = re.search(r'<section[^>]*corp-projects.*?</section>', page, re.S).group(0)
-    for fact in ("puertorriqueña", "2018", "Power Group", "Hogar", "Apartamentos", "Comercial", "Techos"):
-        assert fact in company, fact
-    for partner in ("Tesla", "UNIRAC", "EcoFlow"):
-        assert f"<strong>{partner}</strong>" in company, partner
-    assert "Canadian" not in page
-    assert "<strong>Tesla</strong><span>Placas solares, inversores y baterías Powerwall" in company
-    assert "powersolarpr.com/conoce-a-power-solar" in company
-    assert "no es un sitio oficial" in company
-    for section in (company, projects):
-        text = re.sub(r"<[^>]+>", " ", section)
-        text = re.sub(r"\b(2018|19|21) de noviembre de 2026\b|\b2018\b", "", text)
-        assert not re.search(r"\d|%|\$|ahorr|financ", text, re.I), text
-    assert projects.count("<li>") == 23
-    assert 'src="/static/assets/power-solar/mapa-proyectos-power-solar.png"' in projects
+def test_ia_says_it_is_not_an_official_power_solar_site(client):
+    """Con el sitio de presentación se fue la página de empresa, que lo decía. /ia es
+    ahora toda la cara pública y lleva la marca: el aviso va en el pie del menú lateral,
+    y no depende de que el modelo elija la tarjeta de empresa."""
+    page = client.get("/ia").text
+    footer = re.search(r'<p class="ia-sidebar-notice">.*?</p>', page, re.S).group(0)
+    assert "no es un sitio oficial de Power Solar" in footer
+    assert "Team Caguas es un equipo de ventas" in footer
 
 
 def test_discontinued_panel_brand_is_absent_from_every_public_and_private_surface():
@@ -138,7 +100,7 @@ def test_theme_switch_is_credited_accessible_and_loads_before_paint(client, path
 
 
 def test_public_site_does_not_load_the_theme_switch(client):
-    for path in ("/captacion", "/chat"):
+    for path in ("/chat",):
         page = client.get(path).text
         assert "theme.js" not in page and "ui-theme-switch" not in page
     notice = client.get("/static/assets/licenses/uiverse-components.txt").text
