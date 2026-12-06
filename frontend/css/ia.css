@@ -245,44 +245,6 @@
   border-radius: 10px;
 }
 
-.ia-search {
-  position: relative;
-  margin: 0 14px 14px;
-  color: #aebfe8;
-}
-
-.ia-search svg {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.ia-search input {
-  width: 100%;
-  min-height: 40px;
-  padding: 0 12px 0 36px;
-  font: inherit;
-  font-size: 13px;
-  color: #fff;
-  background: rgba(0, 13, 47, .28);
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 12px;
-  transition: border-color .15s, background .15s, box-shadow .15s;
-}
-
-.ia-search input::placeholder {
-  color: #9fb4e6;
-}
-
-.ia-search input:focus {
-  background: rgba(0, 13, 47, .42);
-  border-color: #ffb36b;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 138, 43, .25);
-}
-
 .ia-history strong {
   display: block;
   max-width: 100%;
@@ -1170,10 +1132,8 @@
 
 /* Móvil: 16 px evita el zoom de iOS al enfocar; 44 px da un objetivo táctil cómodo. */
 @media (max-width: 900px) {
-  .ia-body #ia-text,
-  .ia-body .ia-search input { font-size: 16px; }
+  .ia-body #ia-text { font-size: 16px; }
   .ia-body #ia-text { min-height: 44px; }
-  .ia-body .ia-search input,
   .ia-body .ia-new,
   .ia-body .ia-send,
   .ia-body .ia-plus,
@@ -1756,20 +1716,6 @@
   border-color: transparent;
 }
 
-.ia-search {
-  margin: 0 8px 12px;
-}
-
-.ia-search input {
-  background: transparent;
-  border-color: transparent;
-  border-radius: 10px;
-}
-
-.ia-search input:hover {
-  background: rgba(255, 255, 255, .1);
-}
-
 @media print {
   .ia-start { display: none !important; }
 }
@@ -1908,28 +1854,6 @@
 
 :root .ia-body .ia-new:hover {
   background: var(--sb-hover);
-}
-
-:root .ia-body .ia-search {
-  color: var(--sb-muted);
-}
-
-:root .ia-body .ia-search input {
-  color: var(--sb-ink);
-}
-
-:root .ia-body .ia-search input::placeholder {
-  color: var(--sb-ink);
-}
-
-:root .ia-body .ia-search input:hover {
-  background: var(--sb-hover);
-}
-
-:root .ia-body .ia-search input:focus {
-  background: var(--sb-hover);
-  border-color: var(--sb-line);
-  box-shadow: none;
 }
 
 .ia-history-wrap {
@@ -2462,4 +2386,202 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root .ia-body .ia-history-action:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
+}
+
+/* Buscador de conversaciones al estilo de un chat (6 dic 2026, a petición del
+   titular): una fila más del menú lateral, como «Nueva conversación», que abre una
+   ventana centrada con la caja arriba y los resultados agrupados por fecha. Lo
+   buscado va en negrita dentro del título y del fragmento. Los colores salen de las
+   variables `--sb-*` del menú lateral, así el panel sigue al tema. */
+:root .ia-body {
+  --search-bg: #fff;
+  --search-shadow: 0 24px 64px rgba(23, 35, 61, .22);
+}
+
+:root[data-theme="dark"] .ia-body {
+  --search-bg: #172236;
+  --search-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+}
+
+:root .ia-body .ia-search-open {
+  margin-top: 0;
+}
+
+:root[data-theme] body.ia-body .ia-search-dialog {
+  width: min(calc(100vw - 32px), 640px);
+  max-width: none;
+  height: min(70vh, 520px);
+  max-height: none;
+  margin: 12vh auto auto;
+  padding: 0;
+  color: var(--sb-ink);
+  background: var(--search-bg);
+  border: 1px solid var(--sb-line);
+  border-radius: 18px;
+  box-shadow: var(--search-shadow);
+  overflow: hidden;
+}
+
+:root[data-theme] body.ia-body .ia-search-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-theme] body.ia-body .ia-search-dialog::backdrop {
+  background: rgba(7, 13, 24, .45);
+}
+
+:root[data-theme] body.ia-body .ia-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 18px;
+  color: var(--sb-muted);
+  border-bottom: 1px solid var(--sb-line);
+}
+
+:root[data-theme] body.ia-body .ia-search-field svg {
+  flex: none;
+}
+
+:root[data-theme] body.ia-body .ia-search-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--sb-ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+:root[data-theme] body.ia-body .ia-search-field input::placeholder {
+  color: var(--sb-muted);
+  opacity: 1;
+}
+
+:root[data-theme] body.ia-body .ia-search-field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+:root[data-theme] body.ia-body .ia-search-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--sb-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+:root[data-theme] body.ia-body .ia-search-close:hover {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+}
+
+:root[data-theme] body.ia-body .ia-search-results {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sb-line) transparent;
+}
+
+:root[data-theme] body.ia-body .ia-search-group {
+  margin: 14px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sb-muted);
+}
+
+:root[data-theme] body.ia-body .ia-search-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--sb-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+:root[data-theme] body.ia-body .ia-search-item:is(:hover, :focus-visible) {
+  background: var(--sb-hover);
+}
+
+:root[data-theme] body.ia-body .ia-search-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+:root[data-theme] body.ia-body .ia-search-item svg {
+  flex: none;
+  color: var(--sb-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-theme] body.ia-body .ia-search-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-theme] body.ia-body .ia-search-text strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme] body.ia-body .ia-search-text small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sb-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:root[data-theme] body.ia-body .ia-search-item mark {
+  font-weight: 700;
+  color: var(--sb-ink);
+  background: transparent;
+}
+
+:root[data-theme] body.ia-body .ia-search-none {
+  margin: 18px 10px;
+  font-size: 14px;
+  color: var(--sb-muted);
+}
+
+@media (max-width: 600px) {
+  :root[data-theme] body.ia-body .ia-search-dialog {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    margin: 8px auto auto;
+  }
+
+  :root[data-theme] body.ia-body .ia-search-close {
+    width: 44px;
+    height: 44px;
+  }
 }

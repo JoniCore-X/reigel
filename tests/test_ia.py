@@ -524,6 +524,17 @@ def test_search_matches_titles_and_messages_of_the_owner_only(client, configured
     assert other.get("/api/ia/conversations", params={"q": "batería"}).json()["conversations"] == []
 
 
+def test_search_returns_the_matching_snippet_for_the_search_window(client, configured, monkeypatch):
+    client.get("/api/ia/bootstrap")
+    long_reply = "Antes de nada. " * 12 + "La medición neta registra la energía que sobra. " + "Y luego más. " * 12
+    conversation_with(client, monkeypatch, "Medición", reply=long_reply)
+    listed = lambda q: client.get("/api/ia/conversations", params={"q": q}).json()["conversations"]
+    [hit] = listed("registra la energía")
+    assert "registra la energía" in hit["match"]
+    assert len(hit["match"]) <= 120
+    assert all(item["match"] == "" for item in listed(""))
+
+
 # --- Public buttons ask whether /ia can answer before sending visitors there ---
 
 @pytest.mark.parametrize("model, expected", [
@@ -1158,3 +1169,15 @@ def test_stream_workspace_api_incomplete_without_message_stop_raises(monkeypatch
     monkeypatch.setattr(ai_chat.httpx, "AsyncClient", lambda *a, **k: _FakeClient(lines))
     with pytest.raises(RuntimeError):
         _collect(lambda: ai_chat.stream_workspace([], "hola"))
+
+
+def test_search_opens_a_window_instead_of_filtering_the_sidebar(client):
+    import re
+
+    page = client.get("/ia").text
+    side = re.search(r'<aside class="ia-sidebar".*?</aside>', page, re.S).group(0)
+    assert 'id="ia-search-open"' in side and 'aria-controls="ia-search-dialog"' in side
+    assert "<input" not in side
+    dialog = re.search(r'<dialog class="ia-search-dialog" id="ia-search-dialog".*?</dialog>', page, re.S).group(0)
+    assert 'id="ia-search"' in dialog and 'id="ia-search-results"' in dialog
+    assert 'role="status"' in dialog

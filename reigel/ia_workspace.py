@@ -109,7 +109,25 @@ def _summary(row) -> dict:
         "updated_at": row["updated_at"],
         "message_count": row["message_count"] if "message_count" in row.keys() else None,
         "preview": row["preview"] if "preview" in row.keys() else "",
+        "match": "",
     }
+
+
+def _snippet(content, search, width=120) -> str:
+    """Fragmento del mensaje alrededor de lo buscado, para la ventana de búsqueda.
+
+    Se corta en Python y no en SQL porque `lower()` de SQLite no pliega acentos."""
+    flat = " ".join(str(content or "").split())
+    at = flat.casefold().find(search.casefold())
+    if at < 0:
+        return flat[:width]
+    start = max(0, min(at - 40, len(flat) - width))
+    piece = flat[start:start + width]
+    if start > 0:
+        piece = "…" + piece[1:]
+    if start + width < len(flat):
+        piece = piece[:-1] + "…"
+    return piece
 
 
 class AIWorkspace:
@@ -224,7 +242,7 @@ class AIWorkspace:
         """Owner's active conversations, newest first. ``query`` matches the
         title or any stored message (contact data is already hidden there)."""
         search = " ".join(str(query or "").split())[:80]
-        clause, params = "", []
+        clause, params, found = "", [], "'' AS match_text"
         if search:
             pattern = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             clause = (
@@ -232,18 +250,29 @@ class AIWorkspace:
                 " WHERE s.conversation_id=c.id AND s.content LIKE ? ESCAPE '\\'))"
             )
             params = [pattern, pattern]
+            found = (
+                "(SELECT s.content FROM ai_messages s WHERE s.conversation_id=c.id"
+                " AND s.content LIKE ? ESCAPE '\\' ORDER BY s.rowid LIMIT 1) AS match_text"
+            )
         with self.store.connect() as db:
             rows = db.execute(
                 """SELECT c.*,
                     (SELECT count(*) FROM ai_messages m WHERE m.conversation_id=c.id) AS message_count,
                     COALESCE((SELECT substr(m.content,1,140) FROM ai_messages m
-                        WHERE m.conversation_id=c.id ORDER BY m.rowid DESC LIMIT 1),'') AS preview
+                        WHERE m.conversation_id=c.id ORDER BY m.rowid DESC LIMIT 1),'') AS preview,
+                    """ + found + """
                 FROM ai_conversations c
                 WHERE c.owner_kind=? AND c.owner_id=? AND c.status='active'""" + clause + """
                 ORDER BY c.updated_at DESC,c.rowid DESC LIMIT ?""",
-                (owner["kind"], owner["id"], *params, MAX_CONVERSATIONS),
+                (*([pattern] if search else []), owner["kind"], owner["id"], *params, MAX_CONVERSATIONS),
             ).fetchall()
-        return [_summary(row) for row in rows]
+        results = []
+        for row in rows:
+            item = _summary(row)
+            if search and row["match_text"]:
+                item["match"] = _snippet(row["match_text"], search)
+            results.append(item)
+        return results
 
     def rename(self, owner, conversation_id, value):
         title = " ".join(hide_contacts(text(value, "título", limit=80, required=True)).split())[:80]

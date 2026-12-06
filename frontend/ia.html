@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/power-solar/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/assets/power-solar/favicon-180.png">
   <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/ia.css?v=48">
+  <link rel="stylesheet" href="/static/css/ia.css?v=49">
   <link rel="stylesheet" href="/static/css/site-loader.css?v=10">
   <script src="/static/js/site-loader.js?v=8"></script>
-  <script src="/static/js/ia.js?v=29" defer></script>
+  <script src="/static/js/ia.js?v=30" defer></script>
   <link rel="stylesheet" href="/static/css/solar-theme.css?v=3">
   <link rel="stylesheet" href="/static/css/theme-switch.css?v=1">
   <link rel="stylesheet" href="/static/css/dark-mode.css?v=1">
@@ -43,11 +43,7 @@
         </button>
       </div>
       <button class="ia-new" id="ia-new" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Nueva conversación</button>
-      <div class="ia-search">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <label class="ia-sr-only" for="ia-search">Buscar en tus conversaciones</label>
-        <input id="ia-search" type="search" placeholder="Buscar conversaciones" maxlength="80" autocomplete="off">
-      </div>
+      <button class="ia-new ia-search-open" id="ia-search-open" type="button" aria-haspopup="dialog" aria-controls="ia-search-dialog" aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Buscar conversaciones</button>
       <div class="ia-history-wrap">
         <p class="ia-history-label" id="ia-history-label">Recientes</p>
         <nav class="ia-history" id="ia-history" aria-labelledby="ia-history-label"></nav>
@@ -173,6 +169,17 @@
   </div>
   <!-- Orientación energética: herramienta determinista. La calcula el servidor con
        energy.py (aritmética honesta, nunca una cotización); el modelo no interviene. -->
+  <dialog class="ia-search-dialog" id="ia-search-dialog" aria-label="Buscar conversaciones">
+    <div class="ia-search-field">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <label class="ia-sr-only" for="ia-search">Buscar en tus conversaciones</label>
+      <input id="ia-search" type="search" placeholder="Buscar conversaciones…" maxlength="80" autocomplete="off" aria-controls="ia-search-results">
+      <button class="ia-search-close" id="ia-search-close" type="button" aria-label="Cerrar búsqueda"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="ia-search-results" id="ia-search-results"></div>
+    <p class="ia-sr-only" id="ia-search-status" role="status"></p>
+  </dialog>
+
   <dialog class="ia-orient" id="ia-orientacion" aria-labelledby="ia-orient-title">
     <div class="ia-orient-head">
       <h2 id="ia-orient-title">Orientación energética</h2>

@@ -30,7 +30,6 @@
     // Incremented whenever the visible conversation changes. A response or a
     // reply that belongs to an earlier view only updates the history list.
     view: 0,
-    search: '',
     // Attached document (sent with the next message): server metadata, never the file.
     attachment: null, attachLimits: null, uploading: null, attachError: '',
   };
@@ -335,7 +334,6 @@
     state.conversations.forEach(item => historyList.append(historyItem(item)));
     const emptyNote = find('ia-history-empty');
     emptyNote.hidden = state.conversations.length > 0;
-    emptyNote.textContent = state.search ? 'Sin resultados para esta búsqueda.' : 'Aún no hay conversaciones guardadas.';
 
     // La barra de arriba nombra la conversación abierta, como en un chat.
     const topic = find('ia-topic');
@@ -343,21 +341,158 @@
     if (topic) topic.textContent = String(open?.title || '').replace(/\s+/g, ' ').trim() || 'R.E.I.G.E.L.';
   }
 
-  // Search titles and messages on the server; the newest answer wins.
+  // Buscador al estilo de un chat (6 dic 2026, a petición del titular): la fila
+  // «Buscar conversaciones» del menú lateral (o Ctrl+K) abre una ventana con la caja
+  // arriba y los resultados agrupados por fecha. Sin texto muestra las recientes; con
+  // texto pregunta al servidor, que busca en títulos y mensajes y devuelve el
+  // fragmento que coincide. El historial lateral ya no se filtra al buscar.
+  const searchDialog = find('ia-search-dialog');
+  const searchField = find('ia-search');
+  const searchList = find('ia-search-results');
+  const CHAT_ICON = ['M5 5h14v10H10l-5 4z'];
+  const NEW_ICON = ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'];
   let searchTimer = null;
   let searchSeq = 0;
+
+  // Días de calendario en la zona comercial, no horas: «Ayer» es el día anterior.
+  function dayGroup(value) {
+    const stamp = Date.parse(value);
+    if (!Number.isFinite(stamp)) return 'Más antiguas';
+    const day = moment => Date.parse(`${new Date(moment).toLocaleDateString('en-CA', { timeZone: 'America/Puerto_Rico' })}T00:00:00Z`);
+    const days = Math.round((day(Date.now()) - day(stamp)) / 86400000);
+    if (days <= 0) return 'Hoy';
+    if (days === 1) return 'Ayer';
+    if (days < 7) return 'Últimos 7 días';
+    if (days < 30) return 'Últimos 30 días';
+    return 'Más antiguas';
+  }
+
+  // Texto con lo buscado en negrita; se arma con nodos, nunca con HTML.
+  function marked(text, query) {
+    const parts = [];
+    const lower = text.toLowerCase();
+    const needle = query.toLowerCase();
+    let from = 0;
+    if (needle) {
+      for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, from)) {
+        parts.push(text.slice(from, at));
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(at, at + needle.length);
+        parts.push(mark);
+        from = at + needle.length;
+      }
+    }
+    parts.push(text.slice(from));
+    return parts.filter(part => part !== '');
+  }
+
+  function searchRow(label, detail, icon, onPick, query) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ia-search-item';
+    const body = document.createElement('span');
+    body.className = 'ia-search-text';
+    const title = document.createElement('strong');
+    title.append(...marked(label, query));
+    body.append(title);
+    if (detail) {
+      const small = document.createElement('small');
+      small.append(...marked(detail, query));
+      body.append(small);
+    }
+    button.append(toolIcon('ia-search-icon', icon), body);
+    button.addEventListener('click', onPick);
+    return button;
+  }
+
+  function searchNote(message) {
+    const note = document.createElement('p');
+    note.className = 'ia-search-none';
+    note.textContent = message;
+    return note;
+  }
+
+  function renderSearch(items, query) {
+    const nodes = [];
+    if (!query) {
+      nodes.push(searchRow('Nueva conversación', '', NEW_ICON, () => { closeSearch(); newConversation(); }, ''));
+    }
+    let group = '';
+    items.forEach(item => {
+      const label = dayGroup(item.updated_at);
+      if (label !== group) {
+        group = label;
+        const heading = document.createElement('p');
+        heading.className = 'ia-search-group';
+        heading.textContent = label;
+        nodes.push(heading);
+      }
+      const detail = query ? item.match || '' : '';
+      nodes.push(searchRow(item.title || 'Nueva conversación', detail, CHAT_ICON, () => {
+        closeSearch();
+        selectConversation(item.id);
+      }, query));
+    });
+    if (query && !items.length) nodes.push(searchNote('Sin resultados para esta búsqueda.'));
+    searchList.replaceChildren(...nodes);
+    const status = find('ia-search-status');
+    if (status) {
+      status.textContent = !query ? ''
+        : items.length === 1 ? '1 conversación encontrada.' : `${items.length} conversaciones encontradas.`;
+    }
+  }
+
+  // Busca en el servidor; gana la respuesta más reciente.
   async function runSearch(value) {
     const seq = ++searchSeq;
-    state.search = value.trim();
-    try {
-      const query = state.search ? `?q=${encodeURIComponent(state.search)}` : '';
-      const data = await request(`/api/ia/conversations${query}`);
-      if (seq !== searchSeq) return;
-      state.conversations = Array.isArray(data.conversations) ? data.conversations : [];
-      renderHistory();
-    } catch (error) {
-      if (seq === searchSeq) showNotice(error.message);
+    const query = value.trim();
+    if (!query) {
+      renderSearch(state.conversations, '');
+      return;
     }
+    try {
+      const data = await request(`/api/ia/conversations?q=${encodeURIComponent(query)}`);
+      if (seq !== searchSeq) return;
+      renderSearch(Array.isArray(data.conversations) ? data.conversations : [], query);
+    } catch (error) {
+      if (seq === searchSeq) searchList.replaceChildren(searchNote(error.message));
+    }
+  }
+
+  function openSearch() {
+    if (!searchDialog?.showModal || searchDialog.open) return;
+    searchField.value = '';
+    renderSearch(state.conversations, '');
+    try { searchDialog.showModal(); } catch { return; }
+    searchField.focus();
+  }
+
+  function closeSearch() {
+    clearTimeout(searchTimer);
+    searchSeq += 1;
+    if (searchDialog?.open) searchDialog.close();
+  }
+
+  // Flechas entre la caja y los resultados; Enter en la caja abre el primero.
+  function onSearchKey(event) {
+    const items = [...searchList.querySelectorAll('.ia-search-item')];
+    if (event.key === 'Enter' && event.target === searchField) {
+      event.preventDefault();
+      items[0]?.click();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!items.length) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const index = items.indexOf(document.activeElement);
+    const next = index < 0 ? (step > 0 ? 0 : items.length - 1) : index + step;
+    if (next < 0 || next >= items.length) {
+      searchField.focus();
+      return;
+    }
+    items[next].focus();
+    items[next].scrollIntoView?.({ block: 'nearest' });
   }
 
   function stateNote(message) {
@@ -1475,10 +1610,24 @@
 
   function bindEvents() {
     find('ia-new').addEventListener('click', newConversation);
-    find('ia-search').addEventListener('input', event => {
+    find('ia-search-open')?.addEventListener('click', openSearch);
+    find('ia-search-close')?.addEventListener('click', closeSearch);
+    searchField?.addEventListener('input', event => {
       clearTimeout(searchTimer);
       const value = event.target.value;
       searchTimer = setTimeout(() => runSearch(value), 250);
+    });
+    searchDialog?.addEventListener('keydown', onSearchKey);
+    // Un clic en el fondo oscuro (fuera del panel) cierra, como Escape.
+    searchDialog?.addEventListener('click', event => {
+      if (event.target === searchDialog) closeSearch();
+    });
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key?.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (searchDialog?.open) closeSearch();
+        else openSearch();
+      }
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
