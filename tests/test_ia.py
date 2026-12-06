@@ -567,6 +567,9 @@ def test_model_error_notice_is_in_the_sidebar_and_in_every_export(client):
     assert "puede equivocarse" in notice and "no es un sitio oficial de Power Solar" in notice
     side = re.search(r'<footer class="ia-sidebar-foot">.*?</footer>', page, re.S).group(0)
     assert notice in side
+    # Bajo la caja, como en cualquier chat (6 dic 2026): breve, siempre a la vista.
+    under = re.search(r'</form>\s*<p class="ia-composer-note">(.*?)</p>', page, re.S)
+    assert under and "puede equivocarse" in under.group(1)
     assert "puede equivocarse" in re.search(r'<p class="ia-disclaimer">.*?</p>', page, re.S).group(0)
     css = (Path(__file__).resolve().parent.parent / "frontend" / "css" / "ia.css").read_text(encoding="utf-8")
     printed = re.search(r"@media print\s*\{.*?\.ia-body \.ia-disclaimer\s*\{([^}]*)\}", css, re.S)

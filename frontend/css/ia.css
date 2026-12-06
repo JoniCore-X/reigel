@@ -1855,3 +1855,18 @@
 :root[data-theme="dark"] .ia-body .ia-composer:has(textarea:placeholder-shown) .ia-send:not(.is-stop) {
   background: rgba(255, 255, 255, .1);
 }
+
+/* Aviso breve bajo la caja (6 dic 2026, a petición del titular). El aviso completo,
+   con «no es un sitio oficial», sigue en el menú lateral y en cada exportación. */
+.ia-composer-note {
+  max-width: 820px;
+  margin: 8px auto 0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media print {
+  .ia-composer-note { display: none !important; }
+}
