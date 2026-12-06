@@ -157,6 +157,38 @@
     return button;
   }
 
+  function menuAction(label, tone, paths, onClick) {
+    const button = smallButton('', `ia-history-action ${tone}`.trim(), onClick);
+    const text = document.createElement('span');
+    text.textContent = label;
+    button.append(toolIcon('ia-history-action-icon', paths), text);
+    return button;
+  }
+
+  // Un solo panel abierto a la vez; se cierra si la lista se mueve o la ventana cambia.
+  function closeOtherMenus(except) {
+    historyList.querySelectorAll('.ia-history-item.is-menu-open').forEach(other => {
+      if (other !== except) other.closeActions?.();
+    });
+  }
+  historyList?.closest?.('.ia-history-wrap')?.addEventListener('scroll', () => closeOtherMenus(null), { passive: true });
+  globalThis.addEventListener?.('resize', () => closeOtherMenus(null));
+
+  // Junto al «⋯», alineado a su borde derecho; encima si abajo no cabe. Después se
+  // corrige por la diferencia medida, por si un ancestro transformado cambia el
+  // origen de `position: fixed`.
+  function placeActions(panel, anchor) {
+    const box = anchor.getBoundingClientRect();
+    panel.style.left = '0px';
+    panel.style.top = '0px';
+    const origin = panel.getBoundingClientRect();
+    const below = globalThis.innerHeight - box.bottom - 8;
+    const top = panel.offsetHeight <= below ? box.bottom + 4 : Math.max(8, box.top - panel.offsetHeight - 4);
+    const left = Math.max(8, Math.min(box.right - panel.offsetWidth, globalThis.innerWidth - panel.offsetWidth - 8));
+    panel.style.left = `${Math.round(left - origin.left)}px`;
+    panel.style.top = `${Math.round(top - origin.top)}px`;
+  }
+
   // One history row: open the conversation, or manage it (rename / delete).
   function historyItem(item) {
     const row = document.createElement('div');
@@ -186,30 +218,59 @@
     more.setAttribute('aria-label', `Opciones de «${label}»`);
     more.setAttribute('aria-expanded', 'false');
 
+    // Panel flotante bajo el «⋯», como en cualquier chat: filas de una línea con
+    // icono y la confirmación de borrado dentro del mismo panel.
     const actions = document.createElement('div');
     actions.className = 'ia-history-actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', `Opciones de «${label}»`);
     actions.hidden = true;
-    const showActions = (...buttons) => {
-      actions.replaceChildren(...buttons);
+    const outside = event => {
+      if (!row.contains(event.target)) closeActions();
+    };
+    const showActions = (...children) => {
+      closeOtherMenus(row);
+      actions.replaceChildren(...children);
       actions.hidden = false;
+      row.classList.add('is-menu-open');
       more.setAttribute('aria-expanded', 'true');
-      buttons[0]?.focus();
+      placeActions(actions, more);
+      document.addEventListener('pointerdown', outside, true);
+      children.find(child => child.tagName === 'BUTTON')?.focus();
     };
     const closeActions = () => {
       actions.hidden = true;
       actions.replaceChildren();
+      row.classList.remove('is-menu-open');
       more.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', outside, true);
+    };
+    row.closeActions = closeActions;
+    const confirmNote = () => {
+      const note = document.createElement('p');
+      note.className = 'ia-history-actions-note';
+      note.textContent = `¿Eliminar «${label}»? No se puede deshacer.`;
+      return note;
     };
     const menuButtons = () => [
-      smallButton('Renombrar', 'ia-history-action', () => startRename(row, item, closeActions)),
-      smallButton('Eliminar', 'ia-history-action is-danger', () => showActions(
-        smallButton('Eliminar definitivamente', 'ia-history-action is-danger', () => removeConversation(item)),
-        smallButton('Cancelar', 'ia-history-action', () => { closeActions(); more.focus(); }),
+      menuAction('Renombrar', '', ['M4 20h4L19 9l-4-4L4 16z', 'M14 6l4 4'], () => startRename(row, item, closeActions)),
+      menuAction('Eliminar', 'is-danger', ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'], () => showActions(
+        confirmNote(),
+        menuAction('Eliminar definitivamente', 'is-danger', ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'], () => removeConversation(item)),
+        menuAction('Cancelar', '', ['M6 6l12 12', 'M18 6 6 18'], () => { closeActions(); more.focus(); }),
       )),
     ];
     more.addEventListener('click', () => (actions.hidden ? showActions(...menuButtons()) : closeActions()));
     row.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !actions.hidden) { closeActions(); more.focus(); }
+      if (actions.hidden) return;
+      if (event.key === 'Escape') { closeActions(); more.focus(); return; }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [...actions.querySelectorAll('button')];
+      if (!items.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const index = items.indexOf(document.activeElement);
+      items[(index + step + items.length) % items.length].focus();
     });
     row.append(open, more, actions);
     return row;
@@ -269,6 +330,7 @@
   }
 
   function renderHistory() {
+    closeOtherMenus(null);
     historyList.replaceChildren();
     state.conversations.forEach(item => historyList.append(historyItem(item)));
     const emptyNote = find('ia-history-empty');

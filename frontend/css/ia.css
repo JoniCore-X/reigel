@@ -2379,3 +2379,87 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
   margin-bottom: 0;
   transform-origin: 18px 0;
 }
+
+/* Opciones de cada conversación al estilo de un chat (6 dic 2026, a petición del
+   titular): un panel flotante bajo el «⋯», en vez de una fila de píldoras que empuja
+   la lista. Filas de una línea con icono; «Eliminar» en rojo; la confirmación de
+   borrado ocurre dentro del mismo panel. Va en `position: fixed` y `placeActions`
+   lo coloca junto al «⋯» (o encima, si abajo no cabe): la lista tiene su propio
+   scroll y recortaría un panel absoluto en las últimas filas. */
+:root .ia-body .ia-history-item.is-menu-open {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-history-actions {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 200px;
+  padding: 6px;
+  background: var(--menu-bg, #fff);
+  border: 1px solid var(--sb-line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(23, 35, 61, .16);
+}
+
+:root[data-theme="dark"] .ia-body .ia-history-actions {
+  background: #172236;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+
+:root .ia-body .ia-history-actions[hidden] {
+  display: none;
+}
+
+:root .ia-body .ia-history-actions-note {
+  margin: 4px 8px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--sb-muted);
+}
+
+:root .ia-body .ia-history-action,
+:root .ia-body .ia-history-action.is-danger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--sb-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+}
+
+:root .ia-body .ia-history-action svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root .ia-body .ia-history-action:is(:hover, :focus-visible) {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-history-action.is-danger {
+  color: var(--sb-danger);
+}
+
+:root .ia-body .ia-history-action.is-danger:is(:hover, :focus-visible) {
+  color: var(--sb-danger);
+  background: color-mix(in srgb, var(--sb-danger) 10%, transparent);
+}
+
+:root .ia-body .ia-history-action:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}

@@ -68,6 +68,16 @@ class Node {
     if (!selector.startsWith('.')) return null;
     return this.descendants().find(node => node.classList.contains(selector.slice(1))) || null;
   }
+  // Etiqueta («button») o clases compuestas («.ia-history-item.is-menu-open»).
+  querySelectorAll(selector) {
+    const classes = selector.startsWith('.') ? selector.slice(1).split('.') : null;
+    return this.descendants().filter(node => (classes
+      ? classes.every(name => node.classList.contains(name))
+      : node.tagName === selector.toUpperCase()));
+  }
+  getBoundingClientRect() { return { top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0 }; }
+  get offsetHeight() { return 0; }
+  get offsetWidth() { return 0; }
 }
 
 function deferred() {
@@ -113,6 +123,7 @@ function harness(conversations, options = {}) {
     },
     createElementNS: (_namespace, tag) => new Node(tag),
     addEventListener: (type, handler) => { (documentHandlers[type] ||= []).push(handler); },
+    removeEventListener: (type, handler) => { documentHandlers[type] = (documentHandlers[type] || []).filter(item => item !== handler); },
   };
   const fetch = (url, options = {}) => {
     const key = `${options.method || 'GET'} ${url}`;
