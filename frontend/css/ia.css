@@ -1806,3 +1806,52 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Caja de mensaje al estilo de un chat (6 dic 2026): una píldora con «+» a la
+   izquierda, el texto en medio y a la derecha el clip y un botón redondo con solo
+   la flecha. La palabra «Enviar»/«Detener» sigue para lectores de pantalla. El
+   contenedor de acciones se disuelve (display: contents) para que «+» pueda ir
+   primero sin mover el DOM ni el orden del menú. */
+:root .ia-body .ia-composer {
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 56px;
+  padding: 9px 10px;
+  border-radius: 28px;
+  box-shadow: 0 6px 24px rgba(23, 35, 61, .08);
+}
+
+.ia-composer-actions { display: contents; }
+
+.ia-composer .ia-plus { order: -1; }
+
+:root .ia-body .ia-composer textarea {
+  padding: 7px 6px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+:root .ia-body .ia-composer .ia-send {
+  flex: none;
+  width: 36px;
+  min-height: 0;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.ia-send-stop { display: none; }
+.ia-send.is-stop .ia-send-stop { display: block; }
+.ia-send.is-stop .ia-send-arrow { display: none; }
+
+/* Sin texto, el botón se apaga como en cualquier chat; sigue siendo pulsable para
+   que la validación del formulario avise. */
+:root .ia-body .ia-composer:has(textarea:placeholder-shown) .ia-send:not(.is-stop) {
+  color: var(--muted);
+  background: rgba(23, 35, 61, .08);
+  border-color: transparent;
+}
+
+:root[data-theme="dark"] .ia-body .ia-composer:has(textarea:placeholder-shown) .ia-send:not(.is-stop) {
+  background: rgba(255, 255, 255, .1);
+}

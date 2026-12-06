@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/power-solar/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/assets/power-solar/favicon-180.png">
   <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/ia.css?v=34">
+  <link rel="stylesheet" href="/static/css/ia.css?v=35">
   <link rel="stylesheet" href="/static/css/reigel-loader.css?v=5">
   <link rel="stylesheet" href="/static/css/site-loader.css?v=10">
   <script src="/static/js/reigel-loader.js?v=6"></script>
@@ -166,8 +166,9 @@
             <input class="ia-file-input" id="ia-file" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" tabindex="-1" aria-hidden="true" disabled>
             <span class="ia-counter" id="ia-counter" hidden></span>
             <button class="ia-send" id="ia-send" type="submit" aria-label="Enviar mensaje">
-              <span id="ia-send-label">Enviar</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="sr-only" id="ia-send-label">Enviar</span>
+              <svg class="ia-send-stop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>
+              <svg class="ia-send-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
         </form>
