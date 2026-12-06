@@ -101,7 +101,7 @@ body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) .corp-index
 /* Cada `:not()` suma la especificidad de su argumento, así que esta regla pesa más
    que las puntuales de abajo y se las comía. Los que tienen fondo propio —botones y
    lo que vive dentro del marco claro del formulario— se excluyen aquí, no después. */
-body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main a:not(.button):not([class*="action"]):not(.corp-directory-item):not(.solar-hero-action):not(.tx-cta):not(.google-form-access a):not(.google-form-card a) {
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main a:not(.button):not([class*="action"]):not(.corp-directory-item):not(.tx-cta):not(.google-form-access a):not(.google-form-card a) {
   color: #a9c6ff;
 }
 
@@ -179,7 +179,7 @@ body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.t
 }
 
 /* El botón naranja conserva su texto oscuro: ahí el contraste lo da el naranja. */
-body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.solar-hero-action, .button.primary, .ui-action-primary) {
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.button.primary, .ui-action-primary) {
   color: #03060d;
 }
 
@@ -200,17 +200,8 @@ body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.u
 }
 
 /* Botones de acción naranjas: texto oscuro, que ahí el contraste lo da el naranja. */
-body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.solar-hero-action, .tx-cta, .button.orange) {
+body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main :is(.tx-cta, .button.orange) {
   color: #03060d;
-}
-
-/* ...pero el CTA secundario del hero tiene su propio fondo oscuro, no naranja: su
-   texto es claro. La regla de arriba, al teñir toda `.solar-hero-action` de oscuro,
-   lo dejaba oscuro sobre oscuro. Su `:is(..., .button.orange)` pesa dos clases, así
-   que aquí van dos (`.solar-hero-action.solar-hero-action--ghost`) para empatarla; va
-   después y gana. */
-body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .solar-hero-action.solar-hero-action--ghost {
-  color: #eaf0fb;
 }
 
 /* La banda de coordinación seguía en su tinte claro. */

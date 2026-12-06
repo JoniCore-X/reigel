@@ -69,7 +69,15 @@ aparecen con el foco del teclado; el SVG y los puntos llevan `aria-hidden`; en
 móvil ocupa el ancho y el texto puede partirse; con movimiento reducido no corren
 las chispas; con colores forzados se ocultan. **No lleva `.solar-hero-action`**:
 `public-dark.css` pinta esa clase de texto oscuro, que es lo correcto para el
-naranja pero no para este fondo marino. Los dos CTA secundarios siguen igual.
+naranja pero no para este fondo marino.
+
+El mismo día los dos CTA secundarios («Explora nuestras soluciones» y «Consulta con
+R.E.I.G.E.L.») pasaron a ser también botones voltage, con el tono según el copy:
+los colores son variables (`--ps-v-bg`, `--ps-v-border`, `--ps-v-spark-1`…) y los
+modificadores `--solar` (naranja de marca) e `--ia` (violeta) solo las cambian. El
+azul original queda para la acción principal. El filtro se define una vez, en el
+primer botón, y los otros SVG lo referencian. `.solar-hero-action` y sus reglas en
+`solar-hero.css` y `public-dark.css` se retiraron.
 
 ## Licencia y límites
 

@@ -84,10 +84,13 @@ contradicciones y distinguir pruebas locales de publicación o entrega externa.
   para contraste, y encima titular, subtítulo, CTA (`/contacto#evaluacion`, `/soluciones`,
   `/ia`) y pilares, todos HTML real en `landing.html`. Sin JavaScript queda igual. Mide
   ~92svh (88 en móvil); la foto lleva `aria-hidden`.
-  Trampa vigente: `public-dark.css` tiñe `.solar-hero-action` de texto oscuro (correcto
-  para el botón naranja) con un `:is(…, .button.orange)` que **pesa dos clases**, así que
-  el CTA secundario `--ghost` (fondo oscuro, texto claro) necesita
-  `.solar-hero-action.solar-hero-action--ghost` —dos clases— para empatar y va después.
+  Desde el 6 dic 2026 los tres CTA son el botón «voltage» de Uiverse
+  (`.ps-voltage`, estilos al final de `uiverse-components.css`), con un tono por copy:
+  azul «Quiero evaluar mi hogar», naranja `--solar` «Explora nuestras soluciones» y
+  violeta `--ia` «Consulta con R.E.I.G.E.L.». `.solar-hero-action` y su trampa de
+  especificidad en `public-dark.css` se retiraron con ellos. El enlace se llama
+  `ps-voltage-action` a propósito: la regla general de enlaces de `public-dark.css`
+  excluye `[class*="action"]`, y sin esa palabra los pintaría de azul claro.
   En móvil (≤720px) se ocultan la entradilla, los dos CTA secundarios y los pilares; queda
   un solo CTA primario.
   Lo que se borró ese día (archivos + sus enlaces del shell): `solar-hero-3d.js` y los

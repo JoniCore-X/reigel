@@ -502,20 +502,48 @@
   .corporate-body .ui-psy-face { animation: none; transition: none; }
 }
 
+
 /*
 From Uiverse.io by Pradeepsaranbishnoi - https://uiverse.io/Pradeepsaranbishnoi/dull-mole-49
 MIT License, Copyright (c) Pradeepsaranbishnoi (Pradeep Saran)
 
-Botón «voltage»: CTA principal del hero de /captacion. Clases con prefijo
-`ps-voltage` y filtro `#ps-voltage-glow` para no chocar con nada. Colores,
-medidas, chispas y puntos son los originales. Cambios de la adaptación: es un
-<a> (navega), las chispas también salen con el foco del teclado, la tipografía
-es la del sitio y el texto puede partirse en móvil. No lleva `.solar-hero-action`
-a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
+Botón «voltage»: los tres CTA del hero de /captacion. Clases con prefijo
+`ps-voltage` y filtro `#ps-voltage-glow` (definido una vez, en el primer botón)
+para no chocar con nada. Medidas, trazos, filtro y puntos son los originales;
+los colores van en variables y cada CTA lleva un tono según su copy:
+  - por defecto, azul original: «Quiero evaluar mi hogar»;
+  - `--solar`, naranja de marca: «Explora nuestras soluciones»;
+  - `--ia`, violeta: «Consulta con R.E.I.G.E.L.».
+Cambios de la adaptación: es un <a> (navega), las chispas también salen con el
+foco del teclado, la tipografía es la del sitio y el texto puede partirse en
+móvil. No usa `.solar-hero-action`: public-dark.css pintaba esa clase de texto
+oscuro, pensado para el antiguo botón naranja.
 */
 .corporate-body .ps-voltage {
+  --ps-v-bg: #0d1127;
+  --ps-v-bg-hover: #0f1c53;
+  --ps-v-border: #5978f3;
+  --ps-v-spark-1: #f6de8d;
+  --ps-v-spark-2: #6bfeff;
+  --ps-v-dot: #fff;
   position: relative;
   display: inline-block;
+}
+.corporate-body .ps-voltage--solar {
+  --ps-v-bg: #1c0e04;
+  --ps-v-bg-hover: #4a2206;
+  --ps-v-border: #ff7a1a;
+  --ps-v-spark-1: #ffe08a;
+  --ps-v-spark-2: #ff9d42;
+  --ps-v-dot: #fff3e0;
+}
+.corporate-body .ps-voltage--ia {
+  --ps-v-bg: #150d2b;
+  --ps-v-bg-hover: #2a1660;
+  --ps-v-border: #9b6bff;
+  --ps-v-spark-1: #e6d2ff;
+  --ps-v-spark-2: #6bfeff;
+  --ps-v-dot: #f3ecff;
 }
 .corporate-body .ps-voltage-action {
   display: inline-flex;
@@ -523,10 +551,10 @@ a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
   justify-content: center;
   gap: .6em;
   color: #fff;
-  background: #0d1127;
+  background: var(--ps-v-bg);
   padding: 1rem 3rem;
   border-radius: 5rem;
-  border: 5px solid #5978f3;
+  border: 5px solid var(--ps-v-border);
   font-size: 1.2rem;
   font-weight: 700;
   line-height: 1em;
@@ -537,7 +565,7 @@ a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
 }
 .corporate-body .ps-voltage-action:hover {
   cursor: pointer;
-  background: #0f1c53;
+  background: var(--ps-v-bg-hover);
 }
 .corporate-body .ps-voltage-action:focus-visible {
   outline: 3px solid #ffb547;
@@ -564,12 +592,12 @@ a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
   filter: url("#ps-voltage-glow");
 }
 .corporate-body .ps-voltage-sparks path.ps-voltage-line-1 {
-  stroke: #f6de8d;
+  stroke: var(--ps-v-spark-1);
   stroke-dashoffset: 0;
   animation: ps-voltage-spark-1 3s linear infinite;
 }
 .corporate-body .ps-voltage-sparks path.ps-voltage-line-2 {
-  stroke: #6bfeff;
+  stroke: var(--ps-v-spark-2);
   stroke-dashoffset: 500;
   animation: ps-voltage-spark-2 3s linear infinite;
 }
@@ -582,7 +610,7 @@ a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
 .corporate-body .ps-voltage-dot {
   width: 1rem;
   height: 1rem;
-  background: #fff;
+  background: var(--ps-v-dot);
   border-radius: 100%;
   position: absolute;
   opacity: 0;
@@ -606,9 +634,14 @@ a propósito: public-dark.css tiñe esa clase de texto oscuro (para el naranja).
   10%, 100% { opacity: 0; transform: translateY(3rem) scale(.2); }
 }
 
-/* En móvil el hero deja un solo CTA a lo ancho, como hacía con el naranja. */
+/* Las chispas salen .75em por arriba y por abajo: si los CTA pasan a dos filas,
+   el hueco vertical las deja sin pisar el botón de la otra fila. */
+.corporate-body .solar-hero-cta:has(.ps-voltage) { row-gap: 1.6rem; }
+
+/* En móvil el hero deja un solo CTA, el principal, a lo ancho. */
 @media (max-width: 720px) {
   .corporate-body .ps-voltage { display: block; width: 100%; }
+  .corporate-body .ps-voltage:is(.ps-voltage--solar, .ps-voltage--ia) { display: none; }
   .corporate-body .ps-voltage-action { width: 100%; padding: 1rem 1.5rem; font-size: 1.05rem; line-height: 1.25; }
 }
 /* Movimiento reducido: el borde y el brillo se quedan, las chispas no corren. */

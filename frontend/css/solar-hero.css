@@ -100,33 +100,7 @@
   gap: 12px 14px;
   margin-top: clamp(20px, 3vh, 34px);
 }
-.corporate-body .solar-hero-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 26px;
-  border-radius: 3px;
-  background: #ff7a1a;
-  box-shadow: 0 0 44px 0 rgb(255 122 26 / .28);
-  color: #03060d;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  text-decoration: none;
-  transition: background .25s cubic-bezier(.22, 1, .36, 1), box-shadow .35s cubic-bezier(.22, 1, .36, 1), border-color .25s;
-}
-.corporate-body .solar-hero-action:hover { background: #ffb547; box-shadow: 0 0 52px 0 rgb(255 122 26 / .5); }
-.corporate-body .solar-hero-action:focus-visible { outline: 3px solid #ffb547; outline-offset: 4px; }
-.corporate-body .solar-hero-action span { font-size: 18px; line-height: 1; }
-/* Secundarios: contorno sobre la foto. Su color de texto lo manda su propio fondo. */
-.corporate-body .solar-hero-action--ghost {
-  background: #05101fb0;
-  border: 1px solid #ffffff46;
-  color: #eaf0fb;
-  box-shadow: none;
-}
-.corporate-body .solar-hero-action--ghost:hover { background: #0b1f4dcc; border-color: #ffb547; box-shadow: none; }
+/* Los CTA del hero son botones «voltage»: sus estilos viven en uiverse-components.css. */
 
 /* Pilares: sin cifras inventadas, tres columnas del ecosistema. */
 .corporate-body .solar-hero-pilares {
@@ -166,11 +140,9 @@
     gap: 14px;
   }
   .corporate-body .solar-hero-eyebrow { display: none; }
-  .corporate-body .solar-hero-action--ghost { display: none; }
   .corporate-body .solar-hero-pilares { display: none; }
   .corporate-body .solar-hero h1 { font-size: clamp(2rem, 9vw, 3.1rem); max-width: 14ch; }
   .corporate-body .solar-hero-sub { font-size: 14px; }
-  .corporate-body .solar-hero-action { width: 100%; justify-content: center; }
 }
 
 /* Sin colores forzados ni foto: queda el fondo del sistema y el texto. */
