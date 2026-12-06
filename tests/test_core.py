@@ -85,14 +85,16 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert 'id="ia-shell"' in page.text
         assert 'id="ia-thread"' in page.text
         assert 'id="ia-form"' in page.text
-        assert 'src="/static/js/ia.js?v=27"' in page.text
+        assert 'src="/static/js/ia.js?v=28"' in page.text
         assert 'id="ia-topic"' in page.text and 'class="ia-hello"' in page.text
         assert 'id="ia-plus"' in page.text
         assert 'data-ia-menu="new"' in page.text
         assert 'data-ia-menu="copy"' in page.text
         assert 'data-ia-menu="export-pdf"' in page.text and 'data-ia-menu="export-txt"' in page.text
         assert 'data-ia-menu="docs"' not in page.text
-        assert "Aún no disponible" in page.text
+        # 6 dic 2026: el menú no ofrece lo que no funciona (búsqueda web, imágenes).
+        assert "Aún no disponible" not in page.text
+        assert 'data-ia-menu="search"' not in page.text and 'data-ia-menu="image"' not in page.text
         assert "/captacion" not in page.text
         assert 'id="reigel-chat"' not in page.text
 

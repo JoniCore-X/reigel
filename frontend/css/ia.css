@@ -760,22 +760,6 @@
   color: var(--menu-label);
 }
 
-.ia-actions-sep::before {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  content: "";
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-
-.ia-actions-sep::after {
-  flex: 1;
-  height: 1px;
-  content: "";
-  background: repeating-linear-gradient(90deg, var(--menu-border) 0 4px, transparent 4px 8px);
-}
-
 .ia-actions-item {
   position: relative;
   display: flex;
@@ -886,7 +870,6 @@
   background: var(--menu-off-chip);
   box-shadow: inset 0 0 0 1px var(--menu-border);
 }
-.ia-actions-item.is-off .ia-actions-icon { box-shadow: none; background: transparent; outline: 1.5px dashed var(--menu-border); outline-offset: -1.5px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ia-actions-menu,
@@ -2308,4 +2291,91 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root[data-theme] body.ia-body .ia-cards .ia-card-action:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+/* Menú del «+» al estilo de un chat (6 dic 2026, a petición del titular): panel
+   compacto y neutro, filas de una línea con el icono suelto (sin pastilla), sin la
+   barra naranja ni el salto al pulsar. Las descripciones se quedan para lectores de
+   pantalla; las desactivadas van en gris, como en cualquier chat.
+   Se apaga con variables: las reglas de arriba siguen, con otros valores. */
+:root body.ia-body .ia-actions-menu {
+  --menu-bg: #fff;
+  --menu-border: rgba(23, 35, 61, .12);
+  --menu-title: #17233d;
+  --menu-label: #59647a;
+  --menu-hover: rgba(23, 35, 61, .06);
+  --menu-active: rgba(23, 35, 61, .1);
+  --menu-icon: #3c475d;
+  --menu-chip: transparent;
+  --menu-chip-hot: transparent;
+  --menu-icon-hot: #17233d;
+  --menu-accent: transparent;
+  --menu-off-chip: transparent;
+  --menu-shadow: 0 12px 32px rgba(23, 35, 61, .14);
+  width: min(280px, calc(100% - 2 * clamp(14px, 3vw, 28px)));
+  padding: 6px;
+  border-radius: 16px;
+}
+
+:root[data-theme="dark"] body.ia-body .ia-actions-menu {
+  --menu-bg: #172236;
+  --menu-border: rgba(255, 255, 255, .1);
+  --menu-title: #e6ebf5;
+  --menu-label: #9aa5ba;
+  --menu-hover: rgba(255, 255, 255, .07);
+  --menu-active: rgba(255, 255, 255, .11);
+  --menu-icon: #c3cbdb;
+  --menu-icon-hot: #fff;
+  --menu-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+
+:root body.ia-body .ia-actions-label {
+  padding: 8px 10px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root body.ia-body .ia-actions-item {
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+:root body.ia-body .ia-actions-item:active {
+  transform: none;
+}
+
+:root body.ia-body .ia-actions-icon {
+  width: 22px;
+  height: 22px;
+  box-shadow: none;
+  outline: 0;
+}
+
+:root body.ia-body .ia-actions-item strong {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+:root body.ia-body .ia-actions-item small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Desactivadas: el gris de --menu-off-title (AA), sin transparencia encima. */
+
+/* Con la caja en el centro no hay sitio arriba: el menú se abre hacia abajo,
+   justo bajo la caja (10 px de margen del contenedor + 56 px de la caja). */
+:root body.ia-body .ia-main.is-empty .ia-actions-menu {
+  top: 74px;
+  bottom: auto;
+  margin-bottom: 0;
+  transform-origin: 18px 0;
 }

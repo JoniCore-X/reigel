@@ -1007,10 +1007,14 @@
   }
 
   function placeMenu() {
-    // Keep the whole panel on screen: never taller than the space above the composer.
+    // Keep the whole panel on screen. With the composer at the bottom it opens upward,
+    // so it fits the space above; with the composer centred (is-empty) it opens below
+    // the box (ia.css puts its top 74 px into the shell), so it fits the space below.
     const shellBox = menu.parentElement?.getBoundingClientRect?.();
     if (!shellBox) return;
-    menu.style.maxHeight = `${Math.max(180, Math.min(640, Math.floor(shellBox.top) - 16))}px`;
+    const below = main?.classList.contains('is-empty');
+    const room = below ? window.innerHeight - shellBox.top - 74 - 16 : shellBox.top - 16;
+    menu.style.maxHeight = `${Math.max(180, Math.min(640, Math.floor(room)))}px`;
   }
 
   function setMenu(open, { focus = null, restore = false } = {}) {
