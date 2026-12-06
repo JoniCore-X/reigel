@@ -250,3 +250,11 @@ body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .googl
 
 /* El enlace al formulario vive sobre el marco claro: azul oscuro, como su tarjeta. */
 body.corporate-body:not(:has([data-pm-page])):not(:has(.cert-label)) main .ui-form-heading .google-form-access a { color: #164494; }
+
+/* El logo es un PNG con letras gris #707070: sobre el azul marino casi no se lee. La
+   variante blanca solo cambia ese gris; el sol y la raya naranjas son los mismos
+   píxeles. Se cambia aquí, y no en el marcado, para que quitar esta hoja devuelva
+   el logo gris al sitio claro. */
+body.corporate-body :is(.brand-lockup img.brand-symbol, img.team-mark) {
+  content: url("/static/assets/power-solar/power-solar-logo-symbol-blanco.png");
+}
