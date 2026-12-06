@@ -1213,12 +1213,6 @@
   .ia-body .ia-notice button { min-height: 44px; }
 }
 
-/* En teléfono queda el logo: el nombre sigue disponible en el h1 para lectores de pantalla. */
-@media (max-width: 600px) {
-  .ia-body .ia-title > div { display: none; }
-  .ia-body .ia-title { flex: 0 0 auto; }
-}
-
 /* Teléfonos muy estrechos: la barra conserva todos sus controles sin desbordarse. */
 @media (max-width: 360px) {
   .ia-body .ia-topbar { gap: 4px; padding-inline: 8px; }
@@ -2118,4 +2112,119 @@
   border-top: 0;
   box-shadow: none;
   backdrop-filter: none;
+}
+
+/* Mensajes al estilo de un chat (6 dic 2026, a petición del titular): lo que escribe
+   la persona va en una burbuja gris discreta a la derecha; la respuesta, sin burbuja,
+   a todo el ancho y con letra de lectura; debajo, un botón de copiar. Sin «me gusta»
+   ni lectura en voz alta: no hay nada detrás que los reciba, y un botón que no hace
+   nada es peor que ninguno. `:root body.ia-body` gana a solar-theme.css. */
+:root .ia-body {
+  --msg-user-bg: #e9e9e2;
+  --msg-tool-hover: rgba(23, 35, 61, .07);
+}
+
+:root[data-theme="dark"] .ia-body {
+  --msg-user-bg: #1c273b;
+  --msg-tool-hover: rgba(255, 255, 255, .08);
+}
+
+:root .ia-body .ia-thread {
+  gap: 22px;
+  max-width: 800px;
+}
+
+:root body.ia-body .ia-msg--user .ia-msg-body {
+  max-width: min(72%, 600px);
+  padding: 10px 18px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--msg-user-bg);
+  border-radius: 22px;
+  box-shadow: none;
+}
+
+:root .ia-body .ia-msg--assistant .ia-msg-body {
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.ia-msg-tools {
+  display: flex;
+  gap: 2px;
+  margin: -2px 0 0 -6px;
+}
+
+.ia-msg-tool {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.ia-msg-tool:hover {
+  color: var(--ink);
+  background: var(--msg-tool-hover);
+}
+
+.ia-msg-tool:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.ia-msg-tool svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ia-msg-tool .ia-msg-tool-done { display: none; }
+.ia-msg-tool.is-done .ia-msg-tool-done { display: block; }
+.ia-msg-tool.is-done .ia-msg-tool-copy { display: none; }
+
+@media print {
+  .ia-msg-tools { display: none !important; }
+}
+
+/* Pantalla de carga sobria (6 dic 2026, a petición del titular): el fondo de la
+   página según el tema y el sol de Power Solar latiendo en el centro, como la
+   entrada de una app de chat. Sin las letras en órbita, site-loader no arranca el
+   motor y la pantalla se va en cuanto la página carga (mínimo 450 ms la primera
+   vez). Si la carga falla, el aviso de error vuelve al fondo oscuro para el que
+   está pensado. */
+html.ps-booting body.ia-body .ps-loader {
+  background: #f7f7f2;
+}
+
+html.ps-booting[data-theme="dark"] body.ia-body .ps-loader,
+html.ps-booting body.ia-body .ps-loader.ps-failed {
+  background: #0b1322;
+}
+
+.ia-boot-mark {
+  display: block;
+  animation: ia-boot-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ia-boot-pulse {
+  0%, 100% { opacity: .55; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-boot-mark { animation: none; }
+}
+
+/* El título ocupa el espacio que dejan los botones; sin esto, en móvil encogía a 0. */
+:root .ia-body .ia-topbar .ia-title {
+  flex: 1 1 auto;
 }

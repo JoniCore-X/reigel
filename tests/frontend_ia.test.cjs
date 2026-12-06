@@ -111,6 +111,7 @@ function harness(conversations, options = {}) {
       if (tag === 'a') node.click = () => downloads.push({ name: node.download, url: node.href });
       return node;
     },
+    createElementNS: (_namespace, tag) => new Node(tag),
     addEventListener: (type, handler) => { (documentHandlers[type] ||= []).push(handler); },
   };
   const fetch = (url, options = {}) => {

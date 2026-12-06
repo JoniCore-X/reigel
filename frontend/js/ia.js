@@ -406,6 +406,57 @@
     body.after(row);
   }
 
+  // Botón «Copiar» bajo cada respuesta terminada, como en cualquier chat. Copia el
+  // texto que se ve (sin las marcas de tarjeta). Los iconos se arman con el DOM.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function toolIcon(className, paths) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    paths.forEach(d => {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    });
+    return svg;
+  }
+
+  function messageTools(article, message) {
+    article.querySelector('.ia-msg-tools')?.remove();
+    if (message.role === 'user' || message.status === 'streaming') return;
+    const text = splitCards(message.content || '').text.trim();
+    if (!text) return;
+    const row = document.createElement('div');
+    row.className = 'ia-msg-tools';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'ia-msg-tool';
+    copy.setAttribute('aria-label', 'Copiar respuesta');
+    copy.title = 'Copiar';
+    copy.append(
+      toolIcon('ia-msg-tool-copy', ['M9 9h10v10H9z', 'M5 15V5h10']),
+      toolIcon('ia-msg-tool-done', ['M5 12.5 10 17l9-10']),
+    );
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        copy.classList.add('is-done');
+        copy.setAttribute('aria-label', 'Respuesta copiada');
+        setTimeout(() => {
+          copy.classList.remove('is-done');
+          copy.setAttribute('aria-label', 'Copiar respuesta');
+        }, 1600);
+      } catch {
+        showNotice('No pudimos copiar la respuesta. Selecciona el texto y cópialo manualmente.');
+      }
+    });
+    row.append(copy);
+    article.append(row);
+  }
+
   function messageNode(message) {
     const article = document.createElement('article');
     article.className = `ia-msg ia-msg--${message.role === 'user' ? 'user' : 'assistant'}`;
@@ -435,6 +486,7 @@
       note.hidden = false;
     }
     article.append(note);
+    messageTools(article, message);
     return article;
   }
 
@@ -640,6 +692,7 @@
       note.textContent = text;
       note.dataset.state = message.status;
     }
+    messageTools(node, message);
     const index = state.messages.findIndex(item => item.id === message.id);
     if (index >= 0) state.messages[index] = message;
     else state.messages.push(message);
