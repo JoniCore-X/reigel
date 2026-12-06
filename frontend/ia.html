@@ -11,12 +11,12 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/power-solar/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/assets/power-solar/favicon-180.png">
   <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/ia.css?v=36">
+  <link rel="stylesheet" href="/static/css/ia.css?v=39">
   <link rel="stylesheet" href="/static/css/reigel-loader.css?v=5">
   <link rel="stylesheet" href="/static/css/site-loader.css?v=10">
   <script src="/static/js/reigel-loader.js?v=6"></script>
   <script src="/static/js/site-loader.js?v=8"></script>
-  <script src="/static/js/ia.js?v=24" defer></script>
+  <script src="/static/js/ia.js?v=26" defer></script>
   <link rel="stylesheet" href="/static/css/solar-theme.css?v=3">
   <link rel="stylesheet" href="/static/css/theme-switch.css?v=1">
   <link rel="stylesheet" href="/static/css/dark-mode.css?v=1">
@@ -41,7 +41,7 @@
       <div class="ia-sidebar-head">
         <a class="wordmark light ia-wordmark" href="/ia" aria-label="Power Solar, nueva conversación con R.E.I.G.E.L."><span class="wordmark-copy"><span class="wordmark-power">POWER</span><span class="wordmark-solar">SOLAR</span><small>ENERGÍA QUE NOS MUEVE</small></span></a>
         <button class="ia-icon-btn ia-collapse" id="ia-collapse" type="button" aria-label="Contraer historial" aria-controls="ia-sidebar" aria-expanded="true">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         </button>
       </div>
       <button class="ia-new" id="ia-new" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Nueva conversación</button>
@@ -65,11 +65,10 @@
     <main class="ia-main" id="ia-main">
       <header class="ia-topbar">
         <button class="ia-icon-btn ia-menu" id="ia-menu" type="button" aria-label="Abrir historial" aria-controls="ia-sidebar" aria-expanded="false" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         </button>
         <div class="ia-title">
-          <svg class="ia-title-mark" width="34" height="34" viewBox="0 0 100 100" focusable="false" aria-hidden="true"><path class="ia-sun-rays" d="M44.7 16.4L50.0 1.0L55.3 16.4ZM62.2 18.3L74.5 7.6L71.4 23.6ZM76.4 28.6L92.4 25.5L81.7 37.8ZM83.6 44.7L99.0 50.0L83.6 55.3ZM81.7 62.2L92.4 74.5L76.4 71.4ZM71.4 76.4L74.5 92.4L62.2 81.7ZM55.3 83.6L50.0 99.0L44.7 83.6ZM37.8 81.7L25.5 92.4L28.6 76.4ZM23.6 71.4L7.6 74.5L18.3 62.2ZM16.4 55.3L1.0 50.0L16.4 44.7ZM18.3 37.8L7.6 25.5L23.6 28.6ZM28.6 23.6L25.5 7.6L37.8 18.3Z"/><circle class="ia-sun-ring" cx="50" cy="50" r="34"/><circle class="ia-sun-core" cx="50" cy="50" r="26"/><path class="ia-sun-bolt" d="M56 27 41 54h10l-5 21 16-29H51l5-19Z"/></svg>
-          <div><strong>R.E.I.G.E.L.</strong><small id="ia-subtitle">Asistente de IA · Power Solar</small></div>
+          <div><strong id="ia-topic">R.E.I.G.E.L.</strong><small class="ia-sr-only" id="ia-subtitle">Asistente de IA · Power Solar</small></div>
         </div>
         <!-- From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/strong-squid-82
      MIT License, Copyright (c) https://youtu.be/S6T6hrc8cQo, Galahhad (Galahad) -->

@@ -274,6 +274,11 @@
     const emptyNote = find('ia-history-empty');
     emptyNote.hidden = state.conversations.length > 0;
     emptyNote.textContent = state.search ? 'Sin resultados para esta búsqueda.' : 'Aún no hay conversaciones guardadas.';
+
+    // La barra de arriba nombra la conversación abierta, como en un chat.
+    const topic = find('ia-topic');
+    const open = state.conversations.find(item => item.id === state.activeId);
+    if (topic) topic.textContent = String(open?.title || '').replace(/\s+/g, ' ').trim() || 'R.E.I.G.E.L.';
   }
 
   // Search titles and messages on the server; the newest answer wins.
@@ -908,6 +913,9 @@
   function resizeInput() {
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+    // La barra de desplazamiento solo aparece al llegar al tope; antes, medio píxel
+    // de redondeo la dibujaba en una caja de una sola línea.
+    input.style.overflowY = input.scrollHeight > 180 ? 'auto' : 'hidden';
     const length = input.value.length;
     counter.hidden = length < 3500;
     counter.textContent = `${length}/4000`;

@@ -1828,7 +1828,8 @@
 :root .ia-body .ia-composer textarea {
   padding: 7px 6px;
   font-size: 16px;
-  line-height: 1.4;
+  line-height: 22px;
+  overflow-y: hidden;
 }
 
 :root .ia-body .ia-composer .ia-send {
@@ -1869,4 +1870,252 @@
 
 @media print {
   .ia-composer-note { display: none !important; }
+}
+
+/* Menú lateral al estilo de un chat (6 dic 2026, a petición del titular): neutro y
+   según el tema, un poco más oscuro que la conversación; filas sin cajas, la activa
+   con un fondo suave; sin la franja dorada ni el degradado azul. Los colores viven
+   en variables para que las reglas de arriba (pensadas para fondo azul) no dejen
+   texto blanco sobre fondo claro. `:root .ia-body` gana a solar-theme.css. */
+:root .ia-body {
+  --sb-bg: #efeee8;
+  --sb-ink: #17233d;
+  --sb-muted: #59647a;
+  --sb-hover: rgba(23, 35, 61, .06);
+  --sb-active: rgba(23, 35, 61, .1);
+  --sb-line: rgba(23, 35, 61, .12);
+  --sb-danger: #a1271c;
+}
+
+:root[data-theme="dark"] .ia-body {
+  --sb-bg: #070d18;
+  --sb-ink: #e6ebf5;
+  --sb-muted: #9aa5ba;
+  --sb-hover: rgba(255, 255, 255, .06);
+  --sb-active: rgba(255, 255, 255, .11);
+  --sb-line: rgba(255, 255, 255, .1);
+  --sb-danger: #ffb4a6;
+}
+
+:root .ia-body .ia-sidebar {
+  color: var(--sb-ink);
+  background: var(--sb-bg);
+  border-right: 1px solid var(--sb-line);
+}
+
+.ia-sidebar-head {
+  padding: 12px 10px 6px 16px;
+}
+
+:root .ia-body .ia-wordmark,
+:root .ia-body .ia-wordmark :is(.wordmark-power, .wordmark-solar) {
+  color: var(--sb-ink);
+}
+
+.ia-wordmark small { display: none; }
+
+:root .ia-body .ia-sidebar .ia-icon-btn {
+  color: var(--sb-muted);
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+:root .ia-body .ia-sidebar .ia-icon-btn:hover {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-new {
+  color: var(--sb-ink);
+}
+
+:root .ia-body .ia-new:hover {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-search {
+  color: var(--sb-muted);
+}
+
+:root .ia-body .ia-search input {
+  color: var(--sb-ink);
+}
+
+:root .ia-body .ia-search input::placeholder {
+  color: var(--sb-ink);
+}
+
+:root .ia-body .ia-search input:hover {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-search input:focus {
+  background: var(--sb-hover);
+  border-color: var(--sb-line);
+  box-shadow: none;
+}
+
+.ia-history-wrap {
+  scrollbar-color: var(--sb-line) transparent;
+}
+
+:root .ia-body :is(.ia-history-label, .ia-history-empty) {
+  color: var(--sb-muted);
+}
+
+:root .ia-body .ia-history {
+  gap: 1px;
+}
+
+:root .ia-body .ia-history-item {
+  border-radius: 10px;
+}
+
+:root .ia-body .ia-history-item:is(:hover, :focus-within) {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-history-item:has(.ia-history-open[aria-current="true"]) {
+  background: var(--sb-active);
+  box-shadow: none;
+}
+
+:root .ia-body .ia-history-open,
+:root .ia-body .ia-history-open[aria-current="true"] {
+  padding: 9px 6px 9px 12px;
+  color: var(--sb-ink);
+}
+
+:root .ia-body .ia-history strong {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* La fecha sigue en el texto accesible de la fila; a la vista, solo el título. */
+.ia-history small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:root .ia-body .ia-history-more {
+  color: var(--sb-muted);
+}
+
+:root .ia-body .ia-history-more:is(:hover, [aria-expanded="true"]) {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-history-action {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+  border-color: var(--sb-line);
+}
+
+:root .ia-body .ia-history-action:hover {
+  background: var(--sb-active);
+}
+
+:root .ia-body .ia-history-action.is-danger {
+  color: var(--sb-danger);
+  border-color: currentColor;
+}
+
+:root .ia-body .ia-history-action.is-danger:hover {
+  color: #fff;
+  background: #b4352a;
+  border-color: #b4352a;
+}
+
+:root .ia-body .ia-history-rename {
+  color: var(--sb-ink);
+  background: var(--sb-bg);
+  border: 1px solid var(--sb-muted);
+  box-shadow: none;
+}
+
+:root .ia-body .ia-sidebar-foot {
+  border-top: 1px solid var(--sb-line);
+}
+
+:root .ia-body .ia-owner {
+  color: var(--sb-ink);
+}
+
+:root .ia-body :is(.ia-retention, .ia-sidebar-notice) {
+  color: var(--sb-muted);
+}
+
+/* Barra de arriba al estilo de un chat: sin fondo ni borde, del color de la
+   conversación; a la izquierda el título de la conversación abierta, a la derecha
+   el interruptor de tema y «Citas y equipo» como botón discreto. */
+:root .ia-body .ia-topbar {
+  height: 56px;
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+
+:root .ia-body .ia-menu {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+:root .ia-body .ia-menu:hover {
+  color: var(--ink);
+  background: rgba(23, 35, 61, .06);
+  border-color: transparent;
+}
+
+:root[data-theme="dark"] .ia-body .ia-menu:hover {
+  background: rgba(255, 255, 255, .08);
+}
+
+:root .ia-body .ia-title strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ia-body .ia-team {
+  padding: 8px 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  border-color: var(--line);
+}
+
+:root .ia-body .ia-team:hover {
+  filter: none;
+  background: rgba(23, 35, 61, .06);
+}
+
+:root[data-theme="dark"] .ia-body .ia-team:hover {
+  background: rgba(255, 255, 255, .08);
+}
+
+/* body.ia-body: dark-mode.css se carga después y pinta la barra con la misma
+   especificidad; un tipo más la deja transparente. */
+:root[data-theme="dark"] body.ia-body .ia-topbar {
+  background: transparent;
+}
+
+.ia-title > div { min-width: 0; }
+
+/* Al pie, la caja flota sobre la conversación sin franja ni borde, como en un chat. */
+:root body.ia-body .ia-composer-shell,
+:root[data-theme="dark"] body.ia-body .ia-composer-shell {
+  background: transparent;
+  border-top: 0;
+  box-shadow: none;
+  backdrop-filter: none;
 }
