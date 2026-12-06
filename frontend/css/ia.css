@@ -2228,3 +2228,84 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root .ia-body .ia-topbar .ia-title {
   flex: 1 1 auto;
 }
+
+/* Tarjetas al estilo de un chat (6 dic 2026, a petición del titular): superficie
+   neutra con borde fino y sin sombra; el tipo como etiqueta discreta en vez de
+   versalitas de color; viñetas grises; la acción como botón neutro invertido (oscuro
+   en tema claro, claro en tema oscuro), el mismo para todas, sin naranja.
+   `:root[data-theme] body.ia-body` gana a las reglas de tema oscuro de arriba. */
+:root .ia-body {
+  --card-bg: #fff;
+  --card-line: rgba(23, 35, 61, .12);
+  --card-action-bg: #17233d;
+  --card-action-ink: #fff;
+  --card-action-hover: #2c3a58;
+}
+
+:root[data-theme="dark"] .ia-body {
+  --card-bg: #111a2b;
+  --card-line: rgba(255, 255, 255, .1);
+  --card-action-bg: #e6ebf5;
+  --card-action-ink: #0b1322;
+  --card-action-hover: #ffffff;
+}
+
+:root[data-theme] body.ia-body .ia-cards {
+  gap: 10px;
+  margin-top: 10px;
+}
+
+:root[data-theme] body.ia-body .ia-card {
+  color: var(--ink);
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+:root[data-theme] body.ia-body .ia-card-content {
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+:root[data-theme] body.ia-body .ia-card-kind {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root[data-theme] body.ia-body .ia-card-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:root[data-theme] body.ia-body .ia-card-points li {
+  font-size: 14px;
+}
+
+:root[data-theme] body.ia-body .ia-card-points li::before {
+  width: 5px;
+  height: 5px;
+  background: var(--muted);
+}
+
+:root[data-theme] body.ia-body .ia-cards .ia-card-action,
+:root[data-theme] body.ia-body .ia-cards .ia-card--contacto .ia-card-action {
+  padding: 8px 16px;
+  color: var(--card-action-ink);
+  background: var(--card-action-bg);
+  font-weight: 600;
+  transform: none;
+}
+
+:root[data-theme] body.ia-body .ia-cards .ia-card-action:hover,
+:root[data-theme] body.ia-body .ia-cards .ia-card--contacto .ia-card-action:hover {
+  background: var(--card-action-hover);
+}
+
+:root[data-theme] body.ia-body .ia-cards .ia-card-action:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
