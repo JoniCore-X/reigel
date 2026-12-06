@@ -584,10 +584,18 @@ _ABSOLUTE_PROMISES = re.compile(
 # money ("puedes obtener un ahorro en tu factura", "recibir dinero de la
 # compañía eléctrica") and future/conditional savings ("ahorrarás"). Explaining
 # what savings depend on stays allowed.
+#
+# The verb is the promise; the noun is the explanation. Chasing constructions
+# («puedes … ahorrar», «formas de ahorrar») left eleven of thirteen observed
+# forms through on 6 Dec 2026 («puede ahorrarles dinero», «te ayuda a ahorrar»,
+# «ahorras en la factura»), because Spanish conjugates and glues pronouns. So any
+# form of the verb is rejected —ahorras, ahorran, ahorrarte, ahorrará— and only
+# the noun «ahorro(s)» stays free, unless a verb of getting or seeing carries it.
 _BENEFIT_PROMISES = re.compile(
-    r"\b(?:obten|obtien|recib|logr|consig|consegu|disfrut|ganar|ganas|ganan)\w*\s+"
+    r"\b(?:obten|obtien|recib|logr|consig|consegu|disfrut|ganar|ganas|ganan|"
+    r"notar\w*|notas|ver|veras|vera|veran|verias?|tendr\w*|tener|tienes|tiene)\w*\s+"
     r"(?:\w+\s+){0,3}(?:ahorros?|rebajas?|descuentos?|dinero|ganancias?|reembolsos?)\b|"
-    r"\bahorrar(?:as|a|an|emos|ias|ia|ian|iamos)\b|"
+    r"\bahorr(?!os?\b)\w+|"
     r"\brebajas?\s+en\s+(?:tu|su|la|el)s?\s+(?:factura|recibo|cuenta)|"
     # «donde puedas ahorrar», «puedes reducir el consumo y ahorrar» (observado con qwen2.5:3b).
     r"\b(?:puedes|puedas|podras|podrias|vas a|van a)\s+(?:\w+\s+){0,5}?ahorr(?:ar|o)\b|"

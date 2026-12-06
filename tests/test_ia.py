@@ -882,6 +882,47 @@ def test_workspace_validator_rejects_invented_actions_and_savings_hints(text):
         ai_chat.validate_workspace_reply(text, verified=True)
 
 
+# 6 dic 2026: el primero lo publicó llama3.2:3b en /ia con tarjetas; once de estas
+# trece pasaban. El verbo promete; el sustantivo explica.
+SAVINGS_VERB_PROMISES = [
+    "Muchas personas han visto cómo puede ahorrarles dinero a largo plazo.",
+    "El sistema podría ahorrarte bastante en la factura.",
+    "Esto te ayuda a ahorrar en tu factura.",
+    "Las placas te permiten ahorrar cada mes.",
+    "Con baterías ahorras en la factura de luz.",
+    "Muchos clientes ahorran dinero desde el primer mes.",
+    "Te va a ahorrar mucho.",
+    "Le ahorra dinero a tu familia.",
+    "Es una forma de ahorrarse la factura.",
+    "Puedes ahorrarte el gasto de la planta.",
+    "Verás ahorros desde el primer mes.",
+    "Vas a notar un gran ahorro en tu factura.",
+    "Tendrás un ahorro desde el principio.",
+]
+
+
+@pytest.mark.parametrize("text", SAVINGS_VERB_PROMISES)
+def test_all_three_validators_reject_any_form_of_the_savings_verb(text):
+    from reigel import assistant
+
+    for validate in (lambda value: ai_chat.validate_workspace_reply(value, verified=True),
+                     lambda value: ai_chat.validate_reply(value, verified=True),
+                     assistant.validate_draft):
+        # Los borradores rechazan con RuntimeError; las rutas públicas, con ValueError.
+        with pytest.raises((ValueError, RuntimeError)):
+            validate(text)
+
+
+@pytest.mark.parametrize("text", [
+    "El ahorro depende de tu consumo, la producción y las tarifas.",
+    "Una cifra de ahorro requiere una evaluación con supuestos explícitos.",
+    "Si te interesa el ahorro, lo primero es revisar tu consumo.",
+    "¿Qué te preocupa más, el ahorro o el respaldo?",
+])
+def test_explaining_what_savings_depend_on_stays_allowed(text):
+    assert not ai_chat._promises_benefit(text)
+
+
 @pytest.mark.parametrize("text", [
     "En la evaluación, una persona del equipo revisa la factura y cómo usas la luz en tu casa.",
     "Para saber qué te conviene, el equipo revisa tu caso en una evaluación.",
