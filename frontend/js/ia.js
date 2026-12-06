@@ -17,6 +17,8 @@
   const historyList = find('ia-history');
   const state = {
     owner: null, conversations: [], activeId: null, messages: [],
+    // Catálogo de tarjetas del sitio (id → tarjeta), del bootstrap.
+    cards: new Map(),
     streaming: false, controller: null, modelReady: false,
     // Suggestions already shown in this conversation (sent to the engine to avoid repeats).
     sending: false, seen: [], seenFor: undefined,
@@ -298,6 +300,102 @@
     }[message.status] || '';
   }
 
+  // Tarjetas: el contenido del sitio, escrito de antemano (reigel/cards.py). El
+  // servidor guarda al final de la respuesta una marca [[tarjeta:id]] por cada una;
+  // aquí se separan del texto y se pintan con el catálogo que trae el bootstrap.
+  const CARD_MARK = /\[\[\s*tarjeta\s*:\s*([a-z][a-z-]*)\s*\]\]/gi;
+  const CARD_KIND = {
+    inicio: 'Power Solar', empresa: 'Empresa', solucion: 'Solución', paso: 'Evaluación',
+    pregunta: 'Pregunta frecuente', equipo: 'Equipo', certificacion: 'Certificación',
+    contacto: 'Siguiente paso',
+  };
+
+  function splitCards(content) {
+    const ids = [];
+    const text = String(content || '').replace(CARD_MARK, (_, id) => {
+      const key = id.toLowerCase();
+      if (!ids.includes(key)) ids.push(key);
+      return '';
+    }).replace(/\n{3,}/g, '\n\n').trim();
+    return { text, ids };
+  }
+
+  // Solo destinos del propio sitio, teléfono, correo o https: nunca javascript: ni data:.
+  function safeHref(href) {
+    const value = String(href || '');
+    if (/^\/(?!\/)/.test(value) || /^(?:tel|mailto):/i.test(value) || /^https:\/\//i.test(value)) return value;
+    return '';
+  }
+
+  function cardNode(card) {
+    const item = document.createElement('article');
+    item.className = `ia-card ia-card--${card.kind || 'inicio'}`;
+    item.setAttribute('role', 'listitem');
+    item.dataset.card = card.id;
+    if (card.image) {
+      const figure = document.createElement('div');
+      figure.className = 'ia-card-media';
+      const img = document.createElement('img');
+      img.src = card.image;
+      img.alt = card.image_alt || '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      figure.append(img);
+      item.append(figure);
+    }
+    const content = document.createElement('div');
+    content.className = 'ia-card-content';
+    const kind = document.createElement('p');
+    kind.className = 'ia-card-kind';
+    kind.textContent = CARD_KIND[card.kind] || 'Power Solar';
+    const title = document.createElement('h3');
+    title.className = 'ia-card-title';
+    title.textContent = card.title;
+    const body = document.createElement('p');
+    body.className = 'ia-card-body';
+    body.textContent = card.body;
+    content.append(kind, title, body);
+    if (Array.isArray(card.points) && card.points.length) {
+      const list = document.createElement('ul');
+      list.className = 'ia-card-points';
+      card.points.forEach(point => {
+        const li = document.createElement('li');
+        li.textContent = point;
+        list.append(li);
+      });
+      content.append(list);
+    }
+    const href = safeHref(card.action?.href);
+    if (href && card.action?.label) {
+      const link = document.createElement('a');
+      link.className = 'ia-card-action';
+      link.href = href;
+      link.textContent = card.action.label;
+      if (/^https:/i.test(href)) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      content.append(link);
+    }
+    item.append(content);
+    return item;
+  }
+
+  // Pone el texto de una respuesta y, debajo, sus tarjetas.
+  function fillAssistant(article, body, content) {
+    const { text, ids } = splitCards(content);
+    body.textContent = text;
+    article.querySelector('.ia-cards')?.remove();
+    const cards = ids.map(id => state.cards.get(id)).filter(Boolean);
+    if (!cards.length) return;
+    const row = document.createElement('div');
+    row.className = 'ia-cards';
+    row.setAttribute('role', 'list');
+    row.setAttribute('aria-label', 'Información de Power Solar');
+    row.append(...cards.map(cardNode));
+    body.after(row);
+  }
+
   function messageNode(message) {
     const article = document.createElement('article');
     article.className = `ia-msg ia-msg--${message.role === 'user' ? 'user' : 'assistant'}`;
@@ -314,8 +412,9 @@
     const body = document.createElement('div');
     body.className = 'ia-msg-body';
     if (message.status === 'streaming') body.classList.add('is-streaming');
-    body.textContent = message.content || '';
     article.append(body);
+    if (message.role === 'user') body.textContent = message.content || '';
+    else fillAssistant(article, body, message.content);
     const note = document.createElement('p');
     note.className = 'ia-msg-state';
     note.hidden = true;
@@ -519,7 +618,7 @@
     const body = node.querySelector('.ia-msg-body');
     const cursor = body.querySelector?.('.ia-sun');
     body.classList.remove('is-streaming');
-    body.textContent = message.content || '';
+    fillAssistant(node, body, message.content);
     if (cursor) retireCursor(body, cursor);
     const note = node.querySelector('.ia-msg-state');
     const text = stateNote(message);
@@ -918,7 +1017,15 @@
     exportable().forEach(message => {
       lines.push(message.role === 'user' ? 'Tú:' : 'R.E.I.G.E.L.:');
       if (message.attachment?.name) lines.push(`[Documento adjunto: ${cleanText(message.attachment.name).trim()}]`);
-      lines.push(cleanText(message.content).trim());
+      if (message.role === 'user') {
+        lines.push(cleanText(message.content).trim());
+      } else {
+        // Las marcas de tarjeta no son texto: se exportan como su título.
+        const { text, ids } = splitCards(message.content);
+        lines.push(cleanText(text).trim());
+        ids.map(id => state.cards.get(id)).filter(Boolean)
+          .forEach(card => lines.push(`[Tarjeta: ${cleanText(card.title).trim()}]`));
+      }
       const note = stateNote(message);
       if (note) lines.push(`(${note})`);
       lines.push('');
@@ -957,6 +1064,79 @@
     if (typeof print === 'function') print();
   }
 
+  // --- Orientación energética: herramienta determinista -----------------------
+  // El modelo no puede dar cifras (los validadores las rechazan), pero el servidor
+  // SÍ: `/api/ia/orientacion` corre energy.py, que hace aritmética honesta con el
+  // consumo declarado y marca en `missing` lo que solo la evaluación determina.
+  // Aquí se abre el formulario, se envía y se pinta el resultado.
+  function openOrientacion() {
+    const dialog = find('ia-orientacion');
+    if (!dialog?.showModal) return;
+    const result = find('ia-orient-result');
+    const error = find('ia-orient-error');
+    if (result) { result.hidden = true; result.replaceChildren(); }
+    if (error) { error.hidden = true; error.textContent = ''; }
+    find('ia-orient-form')?.reset?.();
+    try { dialog.showModal(); } catch { return; }
+    find('ia-orient-kwh')?.focus();
+  }
+
+  async function submitOrientacion(event) {
+    event.preventDefault();
+    const error = find('ia-orient-error');
+    const result = find('ia-orient-result');
+    const submit = find('ia-orient-submit');
+    const kwh = parseFloat(find('ia-orient-kwh')?.value);
+    const showError = message => { if (error) { error.textContent = message; error.hidden = false; } };
+    if (!isFinite(kwh) || kwh < 0) { showError('Escribe tu consumo mensual en kWh.'); return; }
+    if (submit) submit.disabled = true;
+    if (error) error.hidden = true;
+    try {
+      const response = await fetch('/api/ia/orientacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthly_kwh: kwh }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || typeof data !== 'object') {
+        showError(String((data && data.detail) || 'No pudimos calcular la orientación. Inténtalo de nuevo.').slice(0, 200));
+        return;
+      }
+      if (result) {
+        result.replaceChildren();
+        renderOrientacion(data, result);
+        result.hidden = false;
+      }
+    } catch {
+      showError('No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  }
+
+  function renderOrientacion(data, el) {
+    // TODO(human): construir la tarjeta de resultado dentro de `el` a partir de `data`.
+    //
+    // `data` (ya calculado por energy.py en el servidor, NO inventado) trae:
+    //   data.results = { monthly_kwh, annual_kwh, system_kw, system_watts,
+    //       annual_production_kwh, coverage_percent, required_system_kw,
+    //       required_panel_count }  — varios pueden venir en null.
+    //   data.assumptions = [string]  (p. ej. «Consumo anual = mensual × 12…»)
+    //   data.missing     = [string]  (lo que NO se puede deducir sin la evaluación)
+    //   data.limitations = [string]  (incluye «no constituye una cotización»)
+    //   data.review_required = true
+    //
+    // Decisión tuya (la voz de Power Solar hacia tu cliente): qué mostrar y cómo
+    // enmarcarlo con honestidad — lo que el consumo declarado implica (el consumo
+    // anual), lo que determina la evaluación (los `missing`), los límites, y un cierre
+    // que invite a «Citas y equipo» (href="/chat"). Aquí el código SÍ puede mostrar
+    // las cifras de `results`, porque son deterministas, pero nunca prometas ahorro,
+    // precio, producción garantizada ni cobertura inventada.
+    //
+    // Seguridad: crea nodos y usa textContent/append; NO uses innerHTML con texto que
+    // venga del servidor, para no inyectar HTML.
+  }
+
   function runMenuAction(action) {
     if (action === 'new') newConversation();
     else if (action === 'stop') state.controller?.abort();
@@ -964,6 +1144,7 @@
     else if (action === 'export-txt') downloadText();
     else if (action === 'export-pdf') printConversation();
     else if (action === 'files') openFilePicker();
+    else if (action === 'orientacion') openOrientacion();
   }
 
   function onMenuKey(event) {
@@ -1233,6 +1414,8 @@
       if (event.key === 'Escape' && !menu.hidden) setMenu(false, { restore: true });
     });
     find('ia-attach')?.addEventListener('click', openFilePicker);
+    find('ia-orient-form')?.addEventListener('submit', submitOrientacion);
+    find('ia-orient-close')?.addEventListener('click', () => find('ia-orientacion')?.close());
     find('ia-file')?.addEventListener('change', event => uploadFile(event.target.files?.[0]));
     find('ia-attach-remove')?.addEventListener('click', removeAttachment);
     // Ctrl+P also prints the conversation with its header.
@@ -1296,6 +1479,9 @@
     try {
       const data = await request('/api/ia/bootstrap');
       state.owner = data.owner;
+      state.cards = new Map((Array.isArray(data.cards) ? data.cards : [])
+        .filter(card => card && typeof card.id === 'string')
+        .map(card => [card.id, card]));
       applyOwner(data);
       applyAttachLimits(data.attachments);
       state.conversations = Array.isArray(data.conversations) ? data.conversations : [];

@@ -8,7 +8,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from reigel import ai_chat, api, assistant, voice
+from reigel import ai_chat, api, assistant, card_select, voice
 
 # Real /ia answer the owner rejected (llama3.2:3b).
 OWNER_REJECTED = (
@@ -166,7 +166,7 @@ def test_ia_never_publishes_the_owner_rejected_answer(client, monkeypatch):
 
 def test_ia_publishes_a_third_person_answer(client, monkeypatch):
     events = _answer(client, monkeypatch, GOOD_THIRD_PERSON[0])
-    done = [data["assistant"]["content"] for name, data in events if name == "done"]
+    done = [card_select.scrub(data["assistant"]["content"]) for name, data in events if name == "done"]
     assert done == [GOOD_THIRD_PERSON[0]]
 
 
@@ -174,7 +174,7 @@ def test_ia_appends_the_fixed_citas_y_equipo_invitation_to_roof_answers(client, 
     reply = "El equipo de Power Solar evalúa el techo, hacia dónde mira y las sombras, y decide dónde van las placas."
     events = _answer(client, monkeypatch, reply)
     published = "".join(data.get("text", "") for name, data in events if name == "delta")
-    done = [data["assistant"]["content"] for name, data in events if name == "done"]
+    done = [card_select.scrub(data["assistant"]["content"]) for name, data in events if name == "done"]
     expected = reply + "\n\n" + ai_chat.INSTALLATION_INVITATION
     assert published == expected and done == [expected]
     assert ai_chat.validate_workspace_reply(ai_chat.INSTALLATION_INVITATION) == ai_chat.INSTALLATION_INVITATION

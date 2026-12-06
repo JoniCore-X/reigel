@@ -675,6 +675,14 @@ def create_app(db_path=None, *, load_env=None):
                 # opt-out and privacy answers end by pointing to «Citas y equipo».
                 if closing:
                     yield sse("delta", {"text": closing})
+                # Tarjetas: texto del catálogo, nunca del modelo. Se guardan como
+                # marcas al final del mensaje para volver a pintarlas al reabrirlo.
+                from . import card_select
+                cards = [card_select.by_id()[card] for card in output.cards
+                         if card in card_select.by_id()]
+                if cards:
+                    yield sse("cards", {"cards": [card_select.public(card) for card in cards]})
+                    final = final + "\n\n" + card_select.marks(card["id"] for card in cards)
                 item = persist(final, "complete")
                 yield sse("done", {
                     "assistant": item,
@@ -708,6 +716,7 @@ def create_app(db_path=None, *, load_env=None):
 
     @app.get("/api/ia/bootstrap")
     async def ia_bootstrap(request: Request, response: Response):
+        from . import card_select
         from .ai_chat import status as chat_ai_status
         from .documents import limits_for
         app.state.limiter.check(request, "ia_bootstrap", 60, 60)
@@ -721,6 +730,9 @@ def create_app(db_path=None, *, load_env=None):
             "attachments": limits_for(owner).public(),
             "conversations": app.state.ia.list(owner),
             "model": await chat_ai_status(),
+            # El contenido del sitio en tarjetas, para pintar las que el modelo
+            # elija o las guardadas en el historial.
+            "cards": card_select.public_catalog(),
         }
 
     @app.get("/api/ia/status")

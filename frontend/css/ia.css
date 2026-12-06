@@ -1653,3 +1653,172 @@
   .ia-body .ia-attach-tray { display: none !important; }
   .ia-body .ia-msg-file { color: #333 !important; background: none !important; border-color: #c8d1e0 !important; }
 }
+
+/* Orientación energética (diálogo de herramienta determinista) */
+.ia-orient {
+  width: min(92vw, 30rem);
+  max-height: min(88vh, 46rem);
+  padding: 0;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  background: #0b1b36;
+  color: #e7ecf7;
+  overflow: auto;
+}
+.ia-orient::backdrop { background: #03060dbb; }
+.ia-orient[open] { display: flex; flex-direction: column; }
+.ia-orient-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 0;
+}
+.ia-orient-head h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.ia-orient-close {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa6c1;
+  cursor: pointer;
+}
+.ia-orient-close:hover { background: #ffffff14; color: #e7ecf7; }
+.ia-orient-close:focus-visible { outline: 2px solid #ffb547; outline-offset: 2px; }
+.ia-orient-intro { margin: 10px 20px 0; color: #c7d0e4; font-size: 13px; line-height: 1.5; }
+.ia-orient-form { display: block; padding: 16px 20px 20px; }
+.ia-orient-field { display: block; }
+.ia-orient-field > span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.ia-orient-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #ffffff2e;
+  border-radius: 8px;
+  background: #06101f;
+  color: #f4f6fb;
+  font: inherit;
+}
+.ia-orient-field input:focus-visible { outline: 2px solid #ffb547; outline-offset: 1px; border-color: #ffb547; }
+.ia-orient-field small { display: block; margin-top: 6px; color: #9aa6c1; font-size: 12px; }
+.ia-orient-error { margin: 12px 0 0; color: #ff9b8a; font-size: 13px; }
+.ia-orient-actions { margin-top: 16px; }
+.ia-orient-submit {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 8px;
+  background: #ff7a1a;
+  color: #03060d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s;
+}
+.ia-orient-submit:hover { background: #ffb547; }
+.ia-orient-submit:disabled { opacity: .6; cursor: default; }
+.ia-orient-submit:focus-visible { outline: 3px solid #ffb547; outline-offset: 3px; }
+.ia-orient-result { padding: 0 20px 20px; }
+
+/* Tarjetas -----------------------------------------------------------------
+   El contenido del sitio (reigel/cards.py) dentro de la respuesta. El modelo
+   solo elige cuál; el texto es siempre el del catálogo. Varias se deslizan en
+   horizontal; el acento de la etiqueta cambia según el tipo de tarjeta. */
+.ia-cards {
+  --ia-card-accent: var(--blue);
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 2px 2px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.ia-card {
+  display: flex;
+  flex: 0 0 min(320px, 86%);
+  flex-direction: column;
+  overflow: hidden;
+  scroll-snap-align: start;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(15, 30, 60, .08);
+}
+.ia-cards:has(> .ia-card:only-child) .ia-card { flex-basis: min(440px, 100%); }
+.ia-card--solucion, .ia-card--contacto, .ia-card--inicio { --ia-card-accent: #e96100; }
+.ia-card--pregunta { --ia-card-accent: #7a4fd6; }
+.ia-card--certificacion { --ia-card-accent: #0f8a7e; }
+.ia-card-media { aspect-ratio: 16 / 9; overflow: hidden; background: var(--paper); }
+.ia-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ia-card-content { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+.ia-card-kind {
+  margin: 0;
+  color: var(--ia-card-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ia-card-title { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.3; }
+.ia-card-body { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.ia-card-points { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.ia-card-points li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.ia-card-points li::before {
+  content: "";
+  position: absolute;
+  top: .62em;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--ia-card-accent);
+  border-radius: 50%;
+}
+.ia-card-action {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 9px 16px;
+  color: #fff;
+  background: var(--blue);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s, transform .2s;
+}
+.ia-card--contacto .ia-card-action { color: #03060d; background: #ff7a1a; }
+.ia-card-action:hover { transform: translateY(-1px); background: #1f4fb0; }
+.ia-card--contacto .ia-card-action:hover { background: #ffb547; }
+.ia-card-action:focus-visible { outline: 3px solid #ffc100; outline-offset: 3px; }
+.ia-card-content > .ia-card-action { margin-top: 8px; }
+
+:root[data-theme="dark"] .ia-body .ia-card {
+  background: #111c31;
+  border-color: #2a3a58;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+:root[data-theme="dark"] .ia-body .ia-card--solucion,
+:root[data-theme="dark"] .ia-body .ia-card--contacto,
+:root[data-theme="dark"] .ia-body .ia-card--inicio { --ia-card-accent: #ff9a4a; }
+:root[data-theme="dark"] .ia-body .ia-card--pregunta { --ia-card-accent: #b597ff; }
+:root[data-theme="dark"] .ia-body .ia-card--certificacion { --ia-card-accent: #4fd1c1; }
+:root[data-theme="dark"] .ia-body .ia-cards { --ia-card-accent: #8fb1ff; }
+:root[data-theme="dark"] .ia-body .ia-card-action:not(.ia-card--contacto *) { background: #2b63d9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-card-action { transition: none; }
+  .ia-card-action:hover { transform: none; }
+}
+@media (forced-colors: active) {
+  .ia-card { border: 1px solid CanvasText; }
+  .ia-card-action { border: 1px solid ButtonText; }
+}

@@ -7,7 +7,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from reigel import ai_chat, api, assistant
+from reigel import ai_chat, api, assistant, card_select
 
 OBSERVED_BAD = (
     "Reservaste una cita para una evaluación. El equipo de Power Solar revisará tu techo e informará sobre lo que conviene para tu hogar. ¿Quieres que te explique más sobre la evaluación?",
@@ -170,7 +170,7 @@ def test_ia_route_appends_the_referral_and_stores_it(ia_client, monkeypatch):
     question = "Quiero reservar una cita para una evaluación en mi casa."
     events = _ask(ia_client, monkeypatch, question, "¡Con gusto! La evaluación la hace el equipo de Power Solar.")
     published = "".join(data.get("text", "") for name, data in events if name == "delta")
-    done = [data["assistant"]["content"] for name, data in events if name == "done"]
+    done = [card_select.scrub(data["assistant"]["content"]) for name, data in events if name == "done"]
     assert published.endswith(ai_chat.REFERRAL_INVITATIONS["booking"]) and done == [published]
 
 

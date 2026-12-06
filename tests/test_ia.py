@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from reigel import ai_chat, api
+from reigel import ai_chat, api, card_select
 from reigel.ia_workspace import MAX_MESSAGES
 from team_auth import allow, login as team_login
 
@@ -116,7 +116,12 @@ def test_conversation_persists_streaming_reply_and_is_recoverable(client, app, c
     detail = client.get(f"/api/ia/conversations/{conversation['id']}").json()
     assert [item["role"] for item in detail["messages"]] == ["user", "assistant"]
     assert detail["messages"][1]["status"] == "complete"
-    assert detail["messages"][1]["content"] == "Puedes empezar por revisar tu consumo mensual."
+    # El texto validado, seguido de las tarjetas que se mostraron, como marcas.
+    stored = detail["messages"][1]["content"]
+    assert stored.startswith("Puedes empezar por revisar tu consumo mensual.")
+    assert card_select.scrub(stored) == "Puedes empezar por revisar tu consumo mensual."
+    cards = [name for name, _ in events if name == "cards"]
+    assert len(cards) == (1 if "[[tarjeta:" in stored else 0)
 
     listing = client.get("/api/ia/conversations").json()["conversations"]
     assert [item["id"] for item in listing] == [conversation["id"]]

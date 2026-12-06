@@ -434,6 +434,16 @@ SAFE_REPLACEMENT = (
 MAX_WORKSPACE_REPLY = 6000
 
 
+# Lista de tarjetas en el prompt de /ia (card_select.rule), solo en la ruta de
+# Claude. Medido el 6 dic 2026 con 24 respuestas por variante: ni llama3.2:3b ni
+# qwen2.5:3b escribieron una sola marca [[tarjeta:id]] con la lista delante, y el
+# validador tiró lo mismo con y sin ella (3 frente a 4; 4 frente a 5). Con el
+# modelo local la lista son ~1 500 caracteres que no usa, así que allí elige
+# `card_select.pick` por reglas. Apagarla aquí no quita tarjetas, solo la elección
+# del modelo.
+CARDS_IN_PROMPT = True
+
+
 def workspace_instructions(verified="", reviewed=()):
     context = str(verified or "").strip()[:1800]
     if context:
@@ -491,6 +501,9 @@ def workspace_messages_with_plan(history, incoming, verified="", reviewed=(), do
     """
     _, limit, options = _workspace_settings()
     system = workspace_instructions(verified, reviewed) + (DOCUMENT_RULE if document else "")
+    if CARDS_IN_PROMPT and ia_api_enabled():
+        from . import card_select
+        system += card_select.rule()
     turns = []
     if isinstance(history, (list, tuple)):
         for item in history[-limit:]:
@@ -702,9 +715,12 @@ _OPENING_ACK = re.compile(
 
 def answering_our_question(history):
     """True when the last assistant turn asked something, so the visitor is answering it."""
+    from . import card_select
+
     for item in reversed(history or []):
         if isinstance(item, dict) and item.get("role") == "assistant":
-            return str(item.get("content") or "").rstrip().endswith("?")
+            # Las tarjetas se guardan al final como marcas: la pregunta va antes.
+            return card_select.scrub(str(item.get("content") or "")).endswith("?")
     return False
 
 
@@ -935,6 +951,9 @@ class WorkspaceOutput:
         self.buffer = ""
         self.emitted = 0
         self.closing = ""
+        # Tarjetas del catálogo: las que el modelo marcó con [[tarjeta:id]] y, si
+        # no marcó ninguna, las que `card_select.pick` elige al terminar.
+        self.cards = []
 
     @property
     def validated(self):
@@ -962,7 +981,15 @@ class WorkspaceOutput:
             self.strip_ack = False
         if self.overflow:
             return ""
-        cut = sentence_boundary(self.buffer, self.emitted)
+        # Las marcas de tarjeta salen del texto antes de validarlo y publicarlo; una
+        # marca a medio llegar retiene lo que viene detrás hasta que se cierre.
+        from . import card_select
+        self.buffer, found, hold = card_select.extract(self.buffer, self.emitted)
+        for card in found:
+            if card not in self.cards and len(self.cards) < card_select.MAX_CARDS:
+                self.cards.append(card)
+        visible = self.buffer if hold is None else self.buffer[:hold]
+        cut = sentence_boundary(visible, self.emitted)
         if cut <= self.emitted:
             return ""
         # Validate the whole prefix, not only the new sentence, so context from
@@ -974,6 +1001,14 @@ class WorkspaceOutput:
 
     def finish(self):
         """Return (remaining text, closing delta, final stored text)."""
+        from . import card_select
+        self.buffer, found, _ = card_select.extract(self.buffer, self.emitted)
+        for card in found:
+            if card not in self.cards and len(self.cards) < card_select.MAX_CARDS:
+                self.cards.append(card)
+        self.buffer = self.buffer[:self.emitted] + card_select.scrub(self.buffer[self.emitted:])
+        if not self.cards:
+            self.cards = card_select.pick(self.incoming, self.buffer)
         final = self._check(self.buffer)
         tail = self.buffer[self.emitted:]
         self.emitted = len(self.buffer)
@@ -1010,9 +1045,14 @@ def safe_history(history):
     Rows written before the output boundary existed (unvalidated partials kept
     after a stop or error) must not return to the model as context.
     """
+    from . import card_select
+
     kept = []
     for item in history or []:
         if isinstance(item, dict) and item.get("role") == "assistant":
+            # Las marcas [[tarjeta:id]] guardadas son para pintar la conversación,
+            # no texto del asistente: ni se validan ni vuelven al modelo.
+            item = {**item, "content": card_select.scrub(item.get("content") or "")}
             try:
                 validate_workspace_reply(item.get("content"), verified=True)
             except ValueError:
