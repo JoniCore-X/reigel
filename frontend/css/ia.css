@@ -3218,3 +3218,29 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root body.ia-body .ia-composer.is-tall .ia-counter { margin-left: auto; align-self: center; }
 :root body.ia-body .ia-composer.is-tall .ia-send { margin-left: auto; }
 :root body.ia-body .ia-composer.is-tall .ia-counter:not([hidden]) + .ia-send { margin-left: 8px; }
+
+/* Mensajes al estilo de un chat, segunda pasada (7 dic 2026, a petición del
+   titular). La columna de mensajes mide lo mismo que la caja de escribir (820 px
+   de texto), así sus bordes coinciden. Los mensajes propios también se pueden
+   copiar. Con ratón, las herramientas aparecen al pasar por encima o al llegar
+   con el teclado; las marcadas `is-pinned` se ven siempre. En pantallas táctiles
+   no hay «pasar por encima» y se ven todas. */
+:root .ia-body .ia-thread { max-width: 884px; }
+/* La barra de desplazamiento solo está en los mensajes: reservar su hueco en los dos
+   lados para que la columna quede centrada igual que la caja de escribir. */
+:root body.ia-body .ia-scroll { scrollbar-gutter: stable both-edges; }
+
+:root body.ia-body .ia-msg--user .ia-msg-tools { margin: 2px -6px 0 0; }
+
+@media (hover: hover) {
+  :root body.ia-body .ia-msg .ia-msg-tools {
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  :root body.ia-body .ia-msg:is(:hover, :has(:focus-visible), .is-pinned) .ia-msg-tools,
+  :root body.ia-body .ia-msg .ia-msg-tools:has(.is-done) { opacity: 1; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  :root body.ia-body .ia-msg .ia-msg-tools { transition: none; }
+}

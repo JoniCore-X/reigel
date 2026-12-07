@@ -562,6 +562,23 @@ test('a server refusal is shown in the tray and a pending document can be remove
   assert.equal(setup.elements['ia-attach-chip'].hidden, true);
 });
 
+test('only the latest reply keeps its tools pinned; earlier ones and the user’s own wait for hover', async () => {
+  const setup = harness([conversation('a', 'Dos turnos')]);
+  const turns = [
+    ...messages('a1', 'Primera respuesta'),
+    ...messages('a2', 'Segunda respuesta'),
+  ];
+  setup.routes.set('GET /api/ia/conversations/a', async () => json({ conversation: conversation('a', 'Dos turnos'), messages: turns }));
+  setup.run();
+  await settle(); await settle();
+  const pinned = setup.elements['ia-thread'].querySelectorAll('.ia-msg')
+    .filter(node => node.classList.contains('is-pinned'))
+    .map(node => node.dataset.id);
+  assert.deepEqual(pinned, ['a2-a']);
+  const copyLabels = setup.elements['ia-thread'].querySelectorAll('.ia-msg-tool').map(button => button.getAttribute('aria-label'));
+  assert.ok(copyLabels.includes('Copiar mensaje'), 'the user’s own message can be copied too');
+});
+
 test('the composer moves to two rows when the text overflows and stays there until it is emptied', async () => {
   const setup = harness([]);
   setup.run();

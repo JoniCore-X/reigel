@@ -710,15 +710,18 @@
 
   function messageTools(article, message) {
     article.querySelector('.ia-msg-tools')?.remove();
-    if (message.role === 'user' || message.status === 'streaming') return;
-    const text = splitCards(message.content || '').text.trim();
+    if (message.status === 'streaming') return;
+    const own = message.role === 'user';
+    const text = (own ? String(message.content || '') : splitCards(message.content || '').text).trim();
     if (!text) return;
+    const label = own ? 'Copiar mensaje' : 'Copiar respuesta';
+    const done = own ? 'Mensaje copiado' : 'Respuesta copiada';
     const row = document.createElement('div');
     row.className = 'ia-msg-tools';
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'ia-msg-tool';
-    copy.setAttribute('aria-label', 'Copiar respuesta');
+    copy.setAttribute('aria-label', label);
     copy.title = 'Copiar';
     copy.append(
       toolIcon('ia-msg-tool-copy', ['M9 9h10v10H9z', 'M5 15V5h10']),
@@ -728,17 +731,34 @@
       try {
         await navigator.clipboard.writeText(text);
         copy.classList.add('is-done');
-        copy.setAttribute('aria-label', 'Respuesta copiada');
+        copy.setAttribute('aria-label', done);
         setTimeout(() => {
           copy.classList.remove('is-done');
-          copy.setAttribute('aria-label', 'Copiar respuesta');
+          copy.setAttribute('aria-label', label);
         }, 1600);
       } catch {
-        showNotice('No pudimos copiar la respuesta. Selecciona el texto y cópialo manualmente.');
+        showNotice(`No pudimos copiar ${own ? 'el mensaje' : 'la respuesta'}. Selecciona el texto y cópialo manualmente.`);
       }
     });
     row.append(copy);
     article.append(row);
+  }
+
+  // Con ratón, las herramientas de un mensaje aparecen al pasar por encima; las que
+  // tienen `is-pinned` se ven siempre, como bajo la última respuesta de un chat.
+  function toolsStayVisible(message, isLatestReply) {
+    // Decisión del titular: fijas solo bajo la última respuesta; el resto, al pasar.
+    return isLatestReply;
+  }
+
+  function syncPinnedTools() {
+    const replies = state.messages.filter(item => item.role !== 'user');
+    const latest = replies[replies.length - 1];
+    const byId = new Map(state.messages.map(message => [String(message.id), message]));
+    thread.querySelectorAll?.('.ia-msg').forEach(node => {
+      const message = byId.get(String(node.dataset.id));
+      node.classList.toggle('is-pinned', Boolean(message && toolsStayVisible(message, message === latest)));
+    });
   }
 
   function messageNode(message) {
@@ -788,6 +808,7 @@
     state.messages.forEach(message => {
       thread.append(messageNode(message));
     });
+    syncPinnedTools();
     scrollToEnd();
     loadSuggestions();
   }
@@ -981,6 +1002,7 @@
     const index = state.messages.findIndex(item => item.id === message.id);
     if (index >= 0) state.messages[index] = message;
     else state.messages.push(message);
+    syncPinnedTools();
   }
 
   function applyModel(model) {
