@@ -1190,12 +1190,27 @@
   // Menu items stay focusable when unavailable (aria-disabled), as the ARIA menu
   // pattern recommends, so arrow keys reach them and screen readers announce them.
   const isOff = item => item.classList.contains('is-off') || item.getAttribute?.('aria-disabled') === 'true' || item.disabled === true;
-  const menuItems = () => (menu.querySelectorAll ? [...menu.querySelectorAll('[role="menuitem"]')] : []);
+  // A hidden item leaves the arrow-key cycle too: .focus() on it would do nothing.
+  const menuItems = () => (menu.querySelectorAll ? [...menu.querySelectorAll('[role="menuitem"]')].filter(item => !item.hidden) : []);
+
+  // Al estilo de un chat, una opción que no sirve ahora puede desaparecer en vez de
+  // quedarse en gris. Las de este conjunto se ocultan mientras están desactivadas;
+  // las demás siguen visibles en gris (y enfocables, con aria-disabled).
+  // «Adjuntar documento» se queda en gris: su desactivación no es obvia y verla
+  // dice que la función existe.
+  const HIDE_WHEN_OFF = new Set(['ia-actions-stop', 'ia-actions-copy', 'ia-actions-pdf', 'ia-actions-txt']);
+
   const setOff = (id, off) => {
     const item = find(id);
     if (!item) return;
     if (off) item.setAttribute('aria-disabled', 'true');
     else item.removeAttribute?.('aria-disabled');
+    if (HIDE_WHEN_OFF.has(id)) {
+      item.hidden = off;
+      // A group whose items are all hidden would leave an empty separator behind.
+      const group = item.closest?.('.ia-actions-group');
+      if (group) group.hidden = ![...group.querySelectorAll('[role="menuitem"]')].some(each => !each.hidden);
+    }
   };
   const lastReply = () => [...state.messages].reverse().find(item => item.role === 'assistant' && item.content);
   const exportable = () => state.messages.filter(item => typeof item.content === 'string' && item.content.trim());

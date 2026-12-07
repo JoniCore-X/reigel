@@ -3036,3 +3036,26 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root body.ia-body .ia-main.is-empty .ia-start > * { width: 100%; }
 :root body.ia-body .ia-start .ia-empty-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 :root[data-theme="dark"] body.ia-body .ia-start .ia-empty-note a { color: #e6ebf5; }
+
+/* Menú del «+», segunda pasada (6 dic 2026, a petición del titular): sin títulos de
+   grupo a la vista, solo una línea fina entre grupos, como en un chat. Los títulos
+   siguen en el árbol de accesibilidad: cada grupo los usa con aria-labelledby.
+   `display: flex` de la fila ganaría al atributo `hidden`: aquí se le devuelve. */
+:root body.ia-body .ia-actions-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:root body.ia-body .ia-actions-menu :is(.ia-actions-item, .ia-actions-group)[hidden] {
+  display: none;
+}
+
+:root body.ia-body .ia-actions-group + .ia-actions-group:not([hidden]) {
+  margin: 6px 4px 0;
+  padding-top: 6px;
+}
