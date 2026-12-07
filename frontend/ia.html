@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/power-solar/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/assets/power-solar/favicon-180.png">
   <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/ia.css?v=50">
+  <link rel="stylesheet" href="/static/css/ia.css?v=51">
   <link rel="stylesheet" href="/static/css/site-loader.css?v=10">
   <script src="/static/js/site-loader.js?v=8"></script>
-  <script src="/static/js/ia.js?v=31" defer></script>
+  <script src="/static/js/ia.js?v=32" defer></script>
   <link rel="stylesheet" href="/static/css/solar-theme.css?v=3">
   <link rel="stylesheet" href="/static/css/theme-switch.css?v=1">
   <link rel="stylesheet" href="/static/css/dark-mode.css?v=1">
@@ -52,7 +52,19 @@
       <footer class="ia-sidebar-foot">
         <p class="ia-retention" id="ia-retention">Las conversaciones de visitantes se conservan siete días desde la última actividad.</p>
         <p class="ia-sidebar-notice">R.E.I.G.E.L. usa un modelo de lenguaje local y puede equivocarse: confirma los datos importantes con el equipo. Team Caguas es un equipo de ventas; este no es un sitio oficial de Power Solar.</p>
-        <button class="ia-profile" id="ia-settings-open" type="button" aria-haspopup="dialog" aria-controls="ia-settings"><span class="ia-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="ia-profile-text"><span class="ia-owner" id="ia-owner">Sesión temporal</span><small>Ajustes</small></span></button>
+        <button class="ia-profile" id="ia-settings-open" type="button" aria-haspopup="menu" aria-controls="ia-profile-menu" aria-expanded="false"><span class="ia-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="ia-profile-text"><span class="ia-owner" id="ia-owner">Sesión temporal</span><small id="ia-profile-kind">Visitante</small></span></button>
+        <div class="ia-profile-menu" id="ia-profile-menu" role="menu" aria-labelledby="ia-settings-open" hidden>
+          <div class="ia-profile-menu-head" aria-hidden="true">
+            <strong id="ia-profile-name">Sesión temporal</strong>
+            <small id="ia-profile-detail">Visitante</small>
+          </div>
+          <button class="ia-profile-item" type="button" role="menuitem" tabindex="-1" data-profile="settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4"/></svg>Ajustes</button>
+          <a class="ia-profile-item" role="menuitem" tabindex="-1" href="/chat" data-profile="team"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5h14v10H10l-5 4z"/></svg>Citas y equipo</a>
+          <button class="ia-profile-item" type="button" role="menuitem" tabindex="-1" data-profile="about"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01"/></svg>Acerca de R.E.I.G.E.L.</button>
+          <div class="ia-profile-sep" role="separator" data-owner-only="user" hidden></div>
+          <a class="ia-profile-item" role="menuitem" tabindex="-1" href="/app" data-profile="app" data-owner-only="user" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Panel del equipo</a>
+          <button class="ia-profile-item" type="button" role="menuitem" tabindex="-1" data-profile="logout" data-owner-only="user" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>Cerrar sesión</button>
+        </div>
       </footer>
     </aside>
     <button class="ia-scrim" id="ia-scrim" type="button" aria-label="Cerrar el historial" hidden></button>

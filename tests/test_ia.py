@@ -1239,3 +1239,17 @@ def test_settings_window_has_its_sections_and_opens_from_the_sidebar(client):
     # Borrar el historial no es una baja ni una solicitud de privacidad: lo dice y remite a /chat.
     assert "No es una baja ni una solicitud de privacidad" in dialog and 'href="/chat"' in dialog
     assert "no es un sitio oficial de Power Solar" in dialog
+
+
+def test_profile_menu_hides_team_only_items_from_visitors(client):
+    import re
+
+    page = client.get("/ia").text
+    foot = re.search(r'<footer class="ia-sidebar-foot">.*?</footer>', page, re.S).group(0)
+    assert 'aria-haspopup="menu"' in foot and 'aria-controls="ia-profile-menu"' in foot
+    menu = re.search(r'<div class="ia-profile-menu" id="ia-profile-menu" role="menu".*?</footer>', page, re.S).group(0)
+    assert re.findall(r'data-profile="(\w+)"', menu) == ["settings", "team", "about", "app", "logout"]
+    # El panel y el cierre de sesión solo existen para una cuenta del equipo: llegan ocultos.
+    for action in ("app", "logout"):
+        tag = re.search(rf'<[^>]*data-profile="{action}"[^>]*>', menu).group(0)
+        assert 'data-owner-only="user"' in tag and " hidden" in tag

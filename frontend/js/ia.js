@@ -921,10 +921,21 @@
     if (data.owner === 'user') {
       find('ia-owner').textContent = `Historial de ${data.user?.name || 'tu cuenta'}`;
       find('ia-retention').textContent = 'Las conversaciones quedan guardadas en tu cuenta del equipo.';
+      setProfile(data.user?.name || 'Tu cuenta', 'Cuenta del equipo', true);
     } else {
       find('ia-owner').textContent = 'Sesión temporal de visitante';
       find('ia-retention').textContent = `Las conversaciones se conservan ${data.retention_days || 7} días desde la última actividad.`;
+      setProfile('Sesión temporal', 'Visitante', false);
     }
+  }
+
+  // Lo que muestran la fila y la cabecera del menú, y si hay panel y cierre de sesión.
+  function setProfile(name, kind, isUser) {
+    const fill = (id, value) => { const node = find(id); if (node) node.textContent = value; };
+    fill('ia-profile-name', name);
+    fill('ia-profile-detail', kind);
+    fill('ia-profile-kind', kind);
+    find('ia-profile-menu')?.querySelectorAll('[data-owner-only="user"]').forEach(node => { node.hidden = !isUser; });
   }
 
 
@@ -1719,7 +1730,7 @@
     (again && !again.disabled ? again : find('ia-tab-data'))?.focus();
   }
 
-  function openSettings() {
+  function openSettings(tabId = '') {
     if (!settingsDialog?.showModal || settingsDialog.open) return;
     const choice = find('ia-theme-choice');
     if (choice) choice.value = storedTheme();
@@ -1730,9 +1741,10 @@
     const status = find('ia-settings-status');
     if (status) status.textContent = '';
     resetClearRow();
-    showSettingsTab(settingsTabs()[0]);
+    const first = find(tabId) || settingsTabs()[0];
+    showSettingsTab(first);
     try { settingsDialog.showModal(); } catch { return; }
-    settingsTabs()[0]?.focus();
+    first?.focus();
   }
 
   function closeSettings() {
@@ -1740,7 +1752,6 @@
   }
 
   function bindSettings() {
-    find('ia-settings-open')?.addEventListener('click', openSettings);
     find('ia-settings-close')?.addEventListener('click', closeSettings);
     settingsDialog?.addEventListener('click', event => {
       if (event.target === settingsDialog) closeSettings();
@@ -1754,8 +1765,105 @@
     find('ia-settings-pdf')?.addEventListener('click', () => { closeSettings(); printConversation(); });
   }
 
+  // --- Menú del perfil al estilo de un chat (6 dic 2026, a petición del titular) ---
+  // La fila de perfil del pie lateral abre un menú encima de ella: quién eres,
+  // Ajustes, Citas y equipo y Acerca de; con cuenta del equipo, además, el panel y
+  // «Cerrar sesión» (la misma ruta que usa /app). Un visitante no tiene sesión que
+  // cerrar: su historial se va solo al vencer.
+  const profileButton = find('ia-settings-open');
+  const profileMenu = find('ia-profile-menu');
+
+  function profileItems() {
+    return [...(profileMenu?.querySelectorAll('.ia-profile-item') || [])].filter(item => !item.hidden);
+  }
+
+  function placeProfileMenu() {
+    const box = profileButton.getBoundingClientRect();
+    profileMenu.style.left = '0px';
+    profileMenu.style.top = '0px';
+    const origin = profileMenu.getBoundingClientRect();
+    const width = Math.max(240, box.width);
+    const top = Math.max(8, box.top - profileMenu.offsetHeight - 6);
+    profileMenu.style.width = `${Math.round(width)}px`;
+    profileMenu.style.left = `${Math.round(box.left - origin.left)}px`;
+    profileMenu.style.top = `${Math.round(top - origin.top)}px`;
+  }
+
+  const outsideProfile = event => {
+    if (!profileMenu.contains(event.target) && !profileButton.contains(event.target)) setProfileMenu(false);
+  };
+
+  function setProfileMenu(open, { restore = false } = {}) {
+    if (!profileMenu || !profileButton) return;
+    profileButton.setAttribute('aria-expanded', String(open));
+    if (open) {
+      profileMenu.hidden = false;
+      placeProfileMenu();
+      document.addEventListener('pointerdown', outsideProfile, true);
+      profileItems()[0]?.focus();
+      return;
+    }
+    profileMenu.hidden = true;
+    document.removeEventListener('pointerdown', outsideProfile, true);
+    if (restore) profileButton.focus();
+  }
+
+  function onProfileKey(event) {
+    const items = profileItems();
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Tab') { setProfileMenu(false); return; }
+    if (event.key === ' ' && items[index]?.tagName === 'A') { event.preventDefault(); items[index].click(); return; }
+    const moves = {
+      ArrowDown: () => items[(index + 1) % items.length]?.focus(),
+      ArrowUp: () => items[(index - 1 + items.length) % items.length]?.focus(),
+      Home: () => items[0]?.focus(),
+      End: () => items[items.length - 1]?.focus(),
+      Escape: () => setProfileMenu(false, { restore: true }),
+    };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    event.stopPropagation?.();
+    moves[event.key]();
+  }
+
+  async function signOut() {
+    try {
+      await request('/api/auth/logout', { method: 'POST', body: {} });
+    } catch (error) {
+      showNotice(error.message);
+      return;
+    }
+    location.reload();
+  }
+
+  function onProfilePick(event) {
+    const item = event.target.closest?.('.ia-profile-item');
+    if (!item) return;
+    const action = item.dataset.profile;
+    if (action === 'team' || action === 'app') { setProfileMenu(false); return; }
+    event.preventDefault?.();
+    setProfileMenu(false);
+    if (action === 'settings') openSettings();
+    else if (action === 'about') openSettings('ia-tab-about');
+    else if (action === 'logout') signOut();
+  }
+
+  function bindProfile() {
+    profileButton?.addEventListener('click', () => setProfileMenu(profileMenu.hidden));
+    profileMenu?.addEventListener('keydown', onProfileKey);
+    profileMenu?.addEventListener('click', onProfilePick);
+    profileButton?.addEventListener('keydown', event => {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        setProfileMenu(true);
+      }
+    });
+    globalThis.addEventListener?.('resize', () => setProfileMenu(false));
+  }
+
   function bindEvents() {
     bindSettings();
+    bindProfile();
     find('ia-new').addEventListener('click', newConversation);
     find('ia-search-open')?.addEventListener('click', openSearch);
     find('ia-search-close')?.addEventListener('click', closeSearch);
