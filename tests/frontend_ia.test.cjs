@@ -98,7 +98,7 @@ function harness(conversations, options = {}) {
     'ia-counter', 'ia-history', 'ia-menu', 'ia-collapse', 'ia-scrim', 'ia-sidebar', 'ia-history-empty', 'ia-owner',
     'ia-retention', 'ia-actions-menu', 'ia-plus', 'ia-actions-copy', 'ia-actions-stop', 'ia-new', 'ia-search',
     'ia-actions-pdf', 'ia-actions-txt', 'ia-print-title', 'ia-print-date',
-    'ia-attach', 'ia-file', 'ia-attach-tray', 'ia-attach-chip', 'ia-attach-name', 'ia-attach-meta',
+    'ia-file', 'ia-attach-tray', 'ia-attach-chip', 'ia-attach-name', 'ia-attach-meta',
     'ia-attach-remove', 'ia-attach-error', 'ia-actions-files', 'ia-actions-files-desc'];
   const elements = Object.fromEntries(ids.map(id => [id, new Node('div', id)]));
   elements['ia-actions-pdf'].dataset.iaMenu = 'export-pdf';
@@ -484,7 +484,6 @@ test('without server support the attachment controls stay hidden and disabled', 
   const setup = harness([]);
   setup.run();
   await settle(); await settle();
-  assert.equal(setup.elements['ia-attach'].hidden, true);
   assert.equal(setup.elements['ia-actions-files'].getAttribute('aria-disabled'), 'true');
 });
 
@@ -500,7 +499,6 @@ test('a chosen document is uploaded raw, shown as a chip and sent with the next 
   setup.routes.set('POST /api/ia/conversations/a/messages', async options => { sent.push(JSON.parse(options.body)); return doneStream('a', 'Listo.'); });
   setup.run();
   await settle(); await settle();
-  assert.equal(setup.elements['ia-attach'].hidden, false);
   assert.equal(setup.elements['ia-actions-files'].getAttribute('aria-disabled'), undefined);
   assert.match(setup.elements['ia-actions-files-desc'].textContent, /PDF, \.txt o \.md · hasta 3 MB y 15 páginas/);
 
@@ -562,4 +560,21 @@ test('a server refusal is shown in the tray and a pending document can be remove
   await settle();
   assert.deepEqual(removed, ['f9']);
   assert.equal(setup.elements['ia-attach-chip'].hidden, true);
+});
+
+test('the composer moves to two rows when the text overflows and stays there until it is emptied', async () => {
+  const setup = harness([]);
+  setup.run();
+  await settle();
+  const form = setup.elements['ia-form'];
+  const input = setup.elements['ia-text'];
+  const type = (value, height) => { input.value = value; input.scrollHeight = height; input.dispatch('input'); };
+  type('Hola', 36);
+  assert.equal(form.classList.contains('is-tall'), false);
+  type('Hola '.repeat(40), 80);
+  assert.equal(form.classList.contains('is-tall'), true);
+  type('Hola', 30);
+  assert.equal(form.classList.contains('is-tall'), true, 'a short text does not bounce back to one row');
+  type('', 30);
+  assert.equal(form.classList.contains('is-tall'), false, 'emptying the box returns it to one row');
 });

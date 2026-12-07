@@ -1259,12 +1259,37 @@
     }
   }
 
+  // Como en un chat: con una línea, todo va en la píldora; cuando el texto ya no cabe,
+  // el texto ocupa la fila de arriba y «+» y enviar bajan a la de abajo.
+  function composerShouldBeTall(wasTall, overflows, value) {
+    // Pegajoso (decisión del titular): una vez en dos filas, se queda así hasta que
+    // la caja se vacía. Así el ancho extra de la fila de arriba no la devuelve a una.
+    return wasTall ? value !== '' : overflows;
+  }
+
+  // Alto de una sola línea según el estilo vigente: en móvil la caja tiene un mínimo
+  // de 44 px (objetivo táctil) y un umbral fijo la daba por desbordada estando vacía.
+  function oneLineHeight() {
+    if (typeof getComputedStyle !== 'function') return 36;
+    const style = getComputedStyle(input);
+    const px = value => parseFloat(value) || 0;
+    const line = px(style.lineHeight) || 22;
+    return Math.max(px(style.minHeight), line + px(style.paddingTop) + px(style.paddingBottom));
+  }
+
   function resizeInput() {
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
     // La barra de desplazamiento solo aparece al llegar al tope; antes, medio píxel
     // de redondeo la dibujaba en una caja de una sola línea.
     input.style.overflowY = input.scrollHeight > 180 ? 'auto' : 'hidden';
+    const tall = composerShouldBeTall(form.classList.contains('is-tall'), input.scrollHeight > oneLineHeight() + 1, input.value);
+    if (tall !== form.classList.contains('is-tall')) {
+      form.classList.toggle('is-tall', tall);
+      // El ancho del texto cambia al pasar de fila; se mide otra vez con el nuevo.
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+    }
     const length = input.value.length;
     counter.hidden = length < 3500;
     counter.textContent = `${length}/4000`;
@@ -1573,13 +1598,7 @@
 
   function renderAttachment() {
     const tray = find('ia-attach-tray');
-    const button = find('ia-attach');
     const available = Boolean(state.attachLimits);
-    if (button) {
-      button.hidden = !available;
-      button.disabled = Boolean(state.uploading) || state.streaming;
-      button.setAttribute('aria-pressed', String(Boolean(state.attachment)));
-    }
     setOff('ia-actions-files', !available || Boolean(state.uploading) || state.streaming);
     const description = find('ia-actions-files-desc');
     if (description) description.textContent = attachmentDescription(state.attachLimits);
@@ -1712,7 +1731,7 @@
     const item = state.attachment;
     const conversationId = state.activeId;
     setAttachment(null);
-    find('ia-attach')?.focus();
+    input.focus();
     if (!item || !conversationId) return;
     try {
       await request(`/api/ia/conversations/${encodeURIComponent(conversationId)}/attachments/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
@@ -2045,7 +2064,6 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !menu.hidden) setMenu(false, { restore: true });
     });
-    find('ia-attach')?.addEventListener('click', openFilePicker);
     find('ia-orient-form')?.addEventListener('submit', submitOrientacion);
     find('ia-orient-close')?.addEventListener('click', () => find('ia-orientacion')?.close());
     find('ia-file')?.addEventListener('change', event => uploadFile(event.target.files?.[0]));

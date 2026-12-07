@@ -3171,3 +3171,50 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
 :root .ia-body .ia-top-more[hidden] { display: none; }
 
 :root .ia-body .ia-top-actions { width: 220px; }
+
+/* Caja de escribir al estilo de un chat (7 dic 2026, a petición del titular).
+   Adjuntar vive en el menú «+», no en un clip aparte. El botón de enviar es un
+   círculo del color del texto (oscuro en claro, claro en oscuro) y al generar
+   muestra el cuadrado de detener en el mismo círculo, sin naranja. Cuando el
+   texto no cabe en una línea, la caja pasa a dos filas: el texto arriba a todo
+   el ancho, «+» abajo a la izquierda y enviar abajo a la derecha. */
+:root body.ia-body .ia-composer .ia-send,
+:root body.ia-body .ia-composer .ia-send.is-stop {
+  color: #fff;
+  background: #17233d;
+  border-color: #17233d;
+}
+:root body.ia-body .ia-composer .ia-send:hover,
+:root body.ia-body .ia-composer .ia-send.is-stop:hover {
+  background: #2c3a57;
+  border-color: #2c3a57;
+}
+:root[data-theme="dark"] body.ia-body .ia-composer .ia-send,
+:root[data-theme="dark"] body.ia-body .ia-composer .ia-send.is-stop {
+  color: #0b1220;
+  background: #e8eef8;
+  border-color: #e8eef8;
+}
+:root[data-theme="dark"] body.ia-body .ia-composer .ia-send:hover,
+:root[data-theme="dark"] body.ia-body .ia-composer .ia-send.is-stop:hover {
+  background: #c9d3e3;
+  border-color: #c9d3e3;
+}
+:root body.ia-body .ia-composer .ia-send:focus-visible {
+  outline: 2px solid var(--menu-focus, #1f4fb8);
+  outline-offset: 2px;
+}
+
+:root body.ia-body .ia-composer.is-tall {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding: 10px 10px 9px;
+}
+:root body.ia-body .ia-composer.is-tall textarea {
+  order: -2;
+  flex: 1 0 100%;
+  padding: 4px 10px;
+}
+:root body.ia-body .ia-composer.is-tall .ia-counter { margin-left: auto; align-self: center; }
+:root body.ia-body .ia-composer.is-tall .ia-send { margin-left: auto; }
+:root body.ia-body .ia-composer.is-tall .ia-counter:not([hidden]) + .ia-send { margin-left: 8px; }
