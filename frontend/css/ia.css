@@ -3059,3 +3059,88 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
   margin: 6px 4px 0;
   padding-top: 6px;
 }
+
+/* Barra lateral al estilo de un chat (6 dic 2026, a petición del titular).
+   En escritorio, contraída no desaparece: queda una franja de 52 px con abrir,
+   conversación nueva, buscar y el perfil. Los textos de esas filas siguen en el
+   árbol (tamaño 0), así que su nombre accesible no cambia; la lista, los avisos y
+   el logotipo se van de la franja y vuelven al abrirla. En móvil nada cambia. */
+@media (min-width: 901px) {
+  :root .ia-body .ia-sidebar {
+    overflow: hidden;
+    transition: width .2s ease;
+  }
+
+  :root .ia-body .ia-shell[data-sidebar="closed"] .ia-sidebar {
+    width: 52px;
+    margin-left: 0;
+    visibility: visible;
+    transition: width .2s ease;
+  }
+
+  .ia-shell[data-sidebar="closed"] .ia-sidebar-head {
+    justify-content: center;
+    padding: 12px 0 6px;
+  }
+
+  .ia-shell[data-sidebar="closed"] :is(.ia-wordmark, .ia-history-wrap, .ia-retention, .ia-sidebar-notice) {
+    display: none;
+  }
+
+  /* El texto del perfil es su nombre accesible: se oculta solo a la vista. */
+  .ia-shell[data-sidebar="closed"] .ia-profile-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  :root .ia-body .ia-shell[data-sidebar="closed"] .ia-new {
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
+    margin: 2px auto;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+
+  .ia-shell[data-sidebar="closed"] .ia-new svg {
+    flex: none;
+  }
+
+  .ia-shell[data-sidebar="closed"] .ia-sidebar-foot {
+    margin-top: auto;
+    padding: 8px 0 10px;
+    border-top: 0;
+  }
+
+  :root .ia-body .ia-shell[data-sidebar="closed"] .ia-profile {
+    justify-content: center;
+    width: 40px;
+    margin: 0 auto;
+    padding: 4px;
+  }
+}
+
+/* «⋯» de cada conversación: solo al pasar el ratón, al enfocar la fila, en la
+   conversación abierta o con su menú abierto. Sin ratón (táctil) sigue visible. */
+@media (hover: hover) {
+  :root .ia-body .ia-history-more {
+    opacity: 0;
+  }
+
+  :root .ia-body .ia-history-item:is(:hover, :focus-within) .ia-history-more,
+  :root .ia-body .ia-history-item:has(.ia-history-open[aria-current="true"]) .ia-history-more,
+  :root .ia-body .ia-history-more[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .ia-body .ia-sidebar,
+  :root .ia-body .ia-shell[data-sidebar="closed"] .ia-sidebar { transition: none; }
+}

@@ -121,16 +121,28 @@
     const menu = find('ia-menu');
     const collapse = find('ia-collapse');
     const scrim = find('ia-scrim');
-    menu.hidden = open;
+    // En escritorio, contraída se queda como una franja de iconos (ia.css): sigue
+    // usable, y su propio botón la vuelve a abrir. En móvil sale de la pantalla.
+    const rail = !isMobile();
+    menu.hidden = open || rail;
     menu.setAttribute('aria-expanded', String(open));
     collapse.setAttribute('aria-expanded', String(open));
-    scrim.hidden = !open || !isMobile();
-    find('ia-sidebar').inert = !open;
+    collapse.setAttribute('aria-label', open ? 'Contraer historial' : 'Abrir historial');
+    scrim.hidden = !open || rail;
+    find('ia-sidebar').inert = !open && !rail;
+    // En la franja solo se ve el icono: el título hace de rótulo al pasar el ratón.
+    [['ia-new', 'Nueva conversación'], ['ia-search-open', 'Buscar conversaciones'], ['ia-settings-open', 'Perfil y ajustes']]
+      .forEach(([id, label]) => {
+        const button = find(id);
+        if (!button) return;
+        if (!open && rail) button.setAttribute('title', label);
+        else button.removeAttribute?.('title');
+      });
   }
 
   function setupSidebar() {
     setSidebar(!isMobile());
-    find('ia-collapse').addEventListener('click', () => setSidebar(false));
+    find('ia-collapse').addEventListener('click', () => setSidebar(shell.dataset.sidebar !== 'open'));
     find('ia-menu').addEventListener('click', () => setSidebar(true));
     find('ia-scrim').addEventListener('click', () => setSidebar(false));
     const query = matchMedia('(max-width: 900px)');
