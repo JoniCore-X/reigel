@@ -3397,3 +3397,19 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Búsqueda al estilo de un chat (7 dic 2026): títulos con el mismo peso que el
+   historial de la barra lateral, y mientras se escribe en la caja la primera fila
+   se ve marcada, porque es la que abre Enter (`onSearchKey`). Lo encontrado
+   dentro del texto se resalta en seminegrita, no en negrita. */
+:root[data-theme] body.ia-body .ia-search-text strong {
+  font-weight: 400;
+}
+
+:root[data-theme] body.ia-body .ia-search-item mark {
+  font-weight: 600;
+}
+
+:root[data-theme] body.ia-body .ia-search-field:focus-within + .ia-search-results .ia-search-item:first-of-type {
+  background: var(--sb-hover);
+}
