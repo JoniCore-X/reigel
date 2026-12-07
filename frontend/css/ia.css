@@ -3144,3 +3144,30 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
   :root .ia-body .ia-sidebar,
   :root .ia-body .ia-shell[data-sidebar="closed"] .ia-sidebar { transition: none; }
 }
+
+/* Barra de arriba, segunda pasada (6 dic 2026, a petición del titular): como en un
+   chat, sin interruptor de tema (el tema vive en Ajustes › General) y con un «⋯» a
+   la derecha para la conversación abierta. Su panel es el mismo de las filas del
+   historial (.ia-history-actions), colocado bajo el botón. */
+:root .ia-body .ia-top-more {
+  flex: none;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+:root .ia-body .ia-top-more svg { fill: currentColor; }
+
+:root .ia-body .ia-top-more:is(:hover, [aria-expanded="true"]) {
+  color: var(--ink);
+  background: rgba(23, 35, 61, .06);
+}
+
+:root[data-theme="dark"] .ia-body .ia-top-more:is(:hover, [aria-expanded="true"]) {
+  background: rgba(255, 255, 255, .08);
+}
+
+:root .ia-body .ia-top-more[hidden] { display: none; }
+
+:root .ia-body .ia-top-actions { width: 220px; }

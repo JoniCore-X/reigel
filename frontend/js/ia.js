@@ -113,6 +113,7 @@
       sendButton.disabled = !state.modelReady;
     }
     if (!menu.hidden) syncMenu();
+    syncTopMore();
     renderAttachment();
   }
 
@@ -351,7 +352,81 @@
     const topic = find('ia-topic');
     const open = state.conversations.find(item => item.id === state.activeId);
     if (topic) topic.textContent = String(open?.title || '').replace(/\s+/g, ' ').trim() || 'R.E.I.G.E.L.';
+    syncTopMore();
   }
+
+  // «⋯» de la barra de arriba, como en un chat: opciones de la conversación abierta.
+  // Panel propio (no el de la fila del historial: esa fila está oculta en la franja
+  // y fuera de alcance en móvil), con las mismas acciones y el mismo aspecto.
+  const topMore = find('ia-top-more');
+  const topActions = find('ia-top-actions');
+  const activeConversation = () => state.conversations.find(item => item.id === state.activeId);
+
+  // Se ve si hay mensajes que descargar y no se está generando una respuesta.
+  function topMenuAvailable() {
+    return exportable().length > 0 && !state.streaming;
+  }
+
+  const outsideTop = event => {
+    if (!topActions.contains(event.target) && !topMore.contains(event.target)) closeTopActions();
+  };
+
+  function closeTopActions({ restore = false } = {}) {
+    if (!topActions || topActions.hidden) return;
+    topActions.hidden = true;
+    topActions.replaceChildren();
+    topMore.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outsideTop, true);
+    if (restore) topMore.focus();
+  }
+
+  function showTopActions(...children) {
+    closeOtherMenus(null);
+    topActions.replaceChildren(...children);
+    topActions.hidden = false;
+    topMore.setAttribute('aria-expanded', 'true');
+    placeActions(topActions, topMore);
+    document.addEventListener('pointerdown', outsideTop, true);
+    children.find(child => child.tagName === 'BUTTON')?.focus();
+  }
+
+  function topMenuButtons() {
+    const item = activeConversation();
+    const trash = ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'];
+    const note = document.createElement('p');
+    note.className = 'ia-history-actions-note';
+    note.textContent = `¿Eliminar «${item?.title || 'Nueva conversación'}»? No se puede deshacer.`;
+    const buttons = [
+      menuAction('Descargar como texto', '', ['M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5', 'M5 19h14'], () => { closeTopActions(); downloadText(); }),
+      menuAction('Guardar como PDF', '', ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5'], () => { closeTopActions(); printConversation(); }),
+      menuAction('Eliminar', 'is-danger', trash, () => showTopActions(
+        note,
+        menuAction('Eliminar definitivamente', 'is-danger', trash, () => { closeTopActions(); removeConversation(item); }),
+        menuAction('Cancelar', '', ['M6 6l12 12', 'M18 6 6 18'], () => closeTopActions({ restore: true })),
+      )),
+    ];
+    // Sin conversación guardada no hay nada que borrar en el servidor.
+    return item ? buttons : buttons.slice(0, 2);
+  }
+
+  function syncTopMore() {
+    if (!topMore) return;
+    topMore.hidden = !topMenuAvailable();
+    if (topMore.hidden) closeTopActions();
+  }
+
+  topMore?.addEventListener('click', () => (topActions.hidden ? showTopActions(...topMenuButtons()) : closeTopActions()));
+  topActions?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); closeTopActions({ restore: true }); return; }
+    if (event.key === 'Tab') { closeTopActions(); return; }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = [...topActions.querySelectorAll('button')];
+    if (!items.length) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement);
+    items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  });
+  globalThis.addEventListener?.('resize', () => closeTopActions());
 
   // Buscador al estilo de un chat (6 dic 2026, a petición del titular): la fila
   // «Buscar conversaciones» del menú lateral (o Ctrl+K) abre una ventana con la caja
@@ -701,6 +776,7 @@
 
   function renderMessages() {
     thread.replaceChildren();
+    syncTopMore();
     if (!state.messages.length) {
       empty.hidden = false;
       thread.append(empty);

@@ -82,7 +82,7 @@ def test_solar_theme_follows_every_module_stylesheet(client, path):
     assert not re.search(r"(?<![-\w])color:\s*var\(--sol-(?:gold|sun|sky|mint|peach|orange|teal)\)", theme.text)
 
 
-@pytest.mark.parametrize("path", ["/app", "/ia"])
+@pytest.mark.parametrize("path", ["/app"])
 def test_theme_switch_is_credited_accessible_and_loads_before_paint(client, path):
     page = client.get(path).text
     head = page.split("</head>")[0]
@@ -95,6 +95,16 @@ def test_theme_switch_is_credited_accessible_and_loads_before_paint(client, path
     assert "prefers-reduced-motion" in css
     assert client.get("/static/js/theme.js?v=1").status_code == 200
     assert client.get("/static/css/dark-mode.css?v=1").status_code == 200
+
+
+def test_ia_keeps_the_theme_in_settings_like_a_chat(client):
+    # 6 dic 2026: /ia copia la barra de arriba de un chat, sin interruptor; el tema se
+    # elige en Ajustes y se aplica antes de pintar.
+    page = client.get("/ia").text
+    head = page.split("</head>")[0]
+    assert '<script src="/static/js/theme.js?v=1"></script>' in head
+    assert "ui-theme-switch" not in page and "theme-switch.css" not in page
+    assert 'id="ia-theme-choice"' in page
 
 
 def test_public_site_does_not_load_the_theme_switch(client):
