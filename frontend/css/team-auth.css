@@ -436,3 +436,280 @@ body.team-access {
   .auth-step[aria-current="step"] .auth-step-mark { border-color: Highlight; background: Highlight; color: HighlightText; }
   .auth-sun, .auth-wordmark .auth-dot { color: Highlight; }
 }
+
+/* ---------- Inicio de sesión al estilo de un chat (6 dic 2026) ----------
+   A petición del titular: una sola columna centrada sobre fondo liso, la marca
+   arriba, un título grande, campos y botón en píldora y los enlaces debajo. Fuera
+   la historia con foto, la tarjeta y el naranja; los pasos siguen para lectores de
+   pantalla (visualmente ocultos) y el resto del flujo (código, invitación,
+   Authenticator) usa las mismas piezas. Paleta neutra igual que /ia.
+   `:root #login-screen` gana a `.workspace-body .login-*` de
+   power-solar-identity.css. */
+:root #login-screen {
+  --auth-card: transparent;
+  --auth-ink: #17233d;
+  --auth-muted: #59647a;
+  --auth-line: rgba(23, 35, 61, .14);
+  --auth-field: #fff;
+  --auth-field-line: #7d8799;
+  --auth-placeholder: #6b7587;
+  --auth-link: #17233d;
+  --auth-primary: #17233d;
+  --auth-primary-hover: #2c3a58;
+  --auth-primary-ink: #fff;
+  --auth-focus: #1b55c4;
+  --auth-soft: rgba(23, 35, 61, .06);
+  --login-bg: #fff;
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  justify-content: center;
+  background: var(--login-bg);
+  color: var(--auth-ink);
+}
+
+:root[data-theme="dark"] #login-screen {
+  --auth-ink: #e6ebf5;
+  --auth-muted: #9aa5ba;
+  --auth-line: rgba(255, 255, 255, .12);
+  --auth-field: #111a2b;
+  --auth-field-line: #66748e;
+  --auth-placeholder: #8c97ab;
+  --auth-link: #e6ebf5;
+  --auth-primary: #e6ebf5;
+  --auth-primary-hover: #ffffff;
+  --auth-primary-ink: #0b1322;
+  --auth-focus: #8fb4ff;
+  --auth-soft: rgba(255, 255, 255, .07);
+  --login-bg: #0b1322;
+}
+
+:root #login-screen[hidden] { display: none; }
+:root #login-screen .login-story { display: none; }
+
+:root #login-screen .login-side {
+  display: flex;
+  width: 100%;
+  min-height: 100svh;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  border: 0;
+  background: none;
+}
+
+:root #login-screen .auth-panel {
+  width: min(100%, 360px);
+  max-width: none;
+  gap: 0;
+}
+
+:root #login-screen .auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+:root #login-screen .auth-sun { width: 40px; height: 40px; color: var(--auth-ink); }
+:root #login-screen .auth-wordmark { font-size: 15px; letter-spacing: .18em; color: var(--auth-ink); }
+:root #login-screen .auth-wordmark .auth-dot { color: inherit; }
+:root #login-screen .auth-brand-sub { font-size: 11px; color: var(--auth-muted); }
+
+/* Los pasos se siguen anunciando; solo dejan de verse. */
+:root #login-screen .auth-steps {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:root #login-screen .login-card {
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+  animation: none;
+}
+
+:root #login-screen .login-card::before { display: none; }
+:root #login-screen .login-card .auth-card-head { display: none; }
+
+:root #login-screen .login-card h2 {
+  margin: 0 0 22px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  color: var(--auth-ink);
+}
+
+:root #login-screen .login-card .muted { margin: -10px 0 18px; font-size: 15px; line-height: 1.55; color: var(--auth-muted); }
+
+:root #login-screen .login-card label {
+  display: grid;
+  margin-top: 14px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--auth-ink);
+}
+
+:root #login-screen .login-card input {
+  min-height: 52px;
+  padding: 0 20px;
+  font-size: 16px;
+  color: var(--auth-ink);
+  background: var(--auth-field);
+  border: 1px solid var(--auth-field-line);
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+:root #login-screen .login-card input:hover { border-color: var(--auth-muted); }
+
+:root #login-screen .login-card input:focus-visible {
+  border-color: var(--auth-focus);
+  outline: 2px solid var(--auth-focus);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+:root #login-screen .login-card input[autocomplete="one-time-code"] { text-align: center; }
+:root #login-screen .login-card .password-field input { padding-right: 56px; }
+:root #login-screen .login-card .password-toggle { right: 6px; bottom: 4px; border-radius: 999px; }
+
+:root #login-screen .login-card .form-error { margin-top: 14px; border-radius: 12px; text-align: left; }
+
+:root #login-screen .login-card .button.primary {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--auth-primary-ink);
+  background: var(--auth-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+:root #login-screen .login-card .button.primary:hover:not(:disabled) {
+  background: var(--auth-primary-hover);
+  box-shadow: none;
+}
+
+/* La flecha solo sirve de hueco para el indicador de carga. */
+:root #login-screen .login-card .button.primary > span { display: none; }
+:root #login-screen .login-card[aria-busy="true"] .button.primary > span { display: inline-block; }
+:root[data-theme="dark"] #login-screen .login-card[aria-busy="true"] .button.primary > span::after {
+  border-color: rgba(11, 19, 34, .35);
+  border-top-color: #0b1322;
+}
+
+:root #login-screen .login-card .login-help { margin: 22px 0 0; font-size: 14px; color: var(--auth-muted); }
+
+:root #login-screen .login-card .text-link {
+  display: inline-flex;
+  min-height: 44px;
+  justify-content: center;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--auth-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:root #login-screen .login-card .totp-back { width: 100%; margin-top: 8px; }
+:root #login-screen .login-card .enroll-qr { margin-inline: auto; border-radius: 12px; }
+:root #login-screen .login-card .enroll-manual { text-align: left; }
+:root #login-screen .login-card .enroll-manual summary { color: var(--auth-link); }
+
+@media (max-width: 600px) {
+  :root #login-screen .login-side { padding: 32px 20px; }
+  :root #login-screen .login-card h2 { font-size: 26px; }
+}
+
+/* ---------- Primer acceso y seguridad (/app/acceso) al estilo de un chat ----------
+   La pantalla donde un miembro invitado crea su acceso: misma columna centrada,
+   sin tarjeta ni franja naranja, campos y botones en píldora. Las cuentas siguen
+   creándolas los administradores: aquí no hay registro abierto. */
+:root body.team-access {
+  --auth-card: transparent;
+  --auth-ink: #17233d;
+  --auth-muted: #59647a;
+  --auth-line: rgba(23, 35, 61, .14);
+  --auth-field: #fff;
+  --auth-field-line: #7d8799;
+  --auth-placeholder: #6b7587;
+  --auth-link: #17233d;
+  --auth-primary: #17233d;
+  --auth-primary-hover: #2c3a58;
+  --auth-focus: #1b55c4;
+  --auth-soft: rgba(23, 35, 61, .06);
+  --access-primary-ink: #fff;
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  background: #fff;
+  color: var(--auth-ink);
+}
+:root[data-theme="dark"] body.team-access {
+  --auth-ink: #e6ebf5;
+  --auth-muted: #9aa5ba;
+  --auth-line: rgba(255, 255, 255, .12);
+  --auth-field: #111a2b;
+  --auth-field-line: #66748e;
+  --auth-placeholder: #8c97ab;
+  --auth-link: #e6ebf5;
+  --auth-primary: #e6ebf5;
+  --auth-primary-hover: #fff;
+  --auth-focus: #8fb4ff;
+  --auth-soft: rgba(255, 255, 255, .07);
+  --access-primary-ink: #0b1322;
+  background: #0b1322;
+}
+:root body.team-access .auth-shell { width: min(100%, 360px); gap: 0; }
+:root body.team-access .auth-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 28px; text-align: center; }
+:root body.team-access .auth-sun { width: 40px; height: 40px; color: var(--auth-ink); }
+:root body.team-access .auth-wordmark { font-size: 15px; letter-spacing: .18em; color: var(--auth-ink); }
+:root body.team-access .auth-wordmark .auth-dot { color: inherit; }
+:root body.team-access .auth-brand-sub { font-size: 11px; color: var(--auth-muted); }
+:root body.team-access .auth-steps {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root body.team-access .id-card { padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root body.team-access .id-card::before { display: none; }
+:root body.team-access .id-head { flex-direction: column; justify-content: center; margin-bottom: 22px; text-align: center; }
+:root body.team-access .id-head .auth-icon { display: none; }
+:root body.team-access .id-head h1 { font-size: 30px; font-weight: 600; }
+:root body.team-access .id-head p { font-size: 15px; }
+:root body.team-access label { gap: 6px; font-size: 14px; font-weight: 500; }
+:root body.team-access :is(input, select) { min-height: 52px; padding: 0 20px; font-size: 16px; border-radius: 999px; }
+:root body.team-access input[autocomplete="one-time-code"] { padding-left: calc(20px + .3em); }
+:root body.team-access .id-button { min-height: 52px; border: 0; border-radius: 999px; background: var(--auth-primary); color: var(--access-primary-ink); font-size: 16px; font-weight: 500; }
+:root body.team-access .id-button:hover:not(:disabled) { background: var(--auth-primary-hover); }
+:root body.team-access .id-button.quiet { border: 1px solid var(--auth-field-line); background: transparent; color: var(--auth-ink); }
+:root body.team-access .id-button.quiet:hover:not(:disabled) { background: var(--auth-soft); }
+:root body.team-access .id-button.compact { min-height: 44px; }
+:root body.team-access .id-link { color: var(--auth-link); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+:root body.team-access .id-message { border-radius: 12px; }
+:root body.team-access .id-qr { display: block; margin-inline: auto; }
+:root body.team-access .id-code { border-radius: 12px; }
+@media (max-width: 600px) {
+  :root body.team-access { padding: 32px 20px; }
+  :root body.team-access .id-head h1 { font-size: 26px; }
+}
