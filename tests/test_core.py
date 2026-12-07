@@ -85,7 +85,7 @@ def test_root_is_the_public_conversation_and_legacy_chat_stays_reachable(system)
         assert 'id="ia-shell"' in page.text
         assert 'id="ia-thread"' in page.text
         assert 'id="ia-form"' in page.text
-        assert 'src="/static/js/ia.js?v=30"' in page.text
+        assert 'src="/static/js/ia.js?v=31"' in page.text
         assert 'id="ia-topic"' in page.text and 'class="ia-hello"' in page.text
         assert 'id="ia-plus"' in page.text
         assert 'data-ia-menu="new"' in page.text

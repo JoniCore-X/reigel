@@ -309,6 +309,30 @@ class AIWorkspace:
             db.execute("DELETE FROM ai_conversations WHERE id=?", (conversation["id"],))
         return {"deleted": conversation["id"]}
 
+    def delete_all(self, owner):
+        """Delete all of the owner's conversations from the Ajustes screen.
+
+        A conversation still being answered is kept rather than failing the whole
+        request; the caller reports how many stayed. This only removes the owner's
+        /ia history: it is not a privacy request and touches no commercial record.
+        """
+        cutoff = (datetime.now(UTC) - timedelta(minutes=10)).isoformat()
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                """SELECT c.id,
+                    EXISTS(SELECT 1 FROM ai_messages m WHERE m.conversation_id=c.id
+                        AND m.status='streaming' AND m.created_at>?) AS busy
+                FROM ai_conversations c WHERE c.owner_kind=? AND c.owner_id=?""",
+                (cutoff, owner["kind"], owner["id"]),
+            ).fetchall()
+            gone = [row["id"] for row in rows if not row["busy"]]
+            for conversation_id in gone:
+                db.execute("DELETE FROM ai_attachments WHERE conversation_id=?", (conversation_id,))
+                db.execute("DELETE FROM ai_messages WHERE conversation_id=?", (conversation_id,))
+                db.execute("DELETE FROM ai_conversations WHERE id=?", (conversation_id,))
+        return {"deleted": len(gone), "kept": len(rows) - len(gone)}
+
     def create(self, owner):
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")

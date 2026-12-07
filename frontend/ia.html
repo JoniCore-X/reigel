@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/power-solar/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/assets/power-solar/favicon-180.png">
   <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/ia.css?v=49">
+  <link rel="stylesheet" href="/static/css/ia.css?v=50">
   <link rel="stylesheet" href="/static/css/site-loader.css?v=10">
   <script src="/static/js/site-loader.js?v=8"></script>
-  <script src="/static/js/ia.js?v=30" defer></script>
+  <script src="/static/js/ia.js?v=31" defer></script>
   <link rel="stylesheet" href="/static/css/solar-theme.css?v=3">
   <link rel="stylesheet" href="/static/css/theme-switch.css?v=1">
   <link rel="stylesheet" href="/static/css/dark-mode.css?v=1">
@@ -50,9 +50,9 @@
         <p class="ia-history-empty" id="ia-history-empty" hidden>Aún no hay conversaciones guardadas.</p>
       </div>
       <footer class="ia-sidebar-foot">
-        <p class="ia-owner" id="ia-owner">Sesión temporal</p>
         <p class="ia-retention" id="ia-retention">Las conversaciones de visitantes se conservan siete días desde la última actividad.</p>
         <p class="ia-sidebar-notice">R.E.I.G.E.L. usa un modelo de lenguaje local y puede equivocarse: confirma los datos importantes con el equipo. Team Caguas es un equipo de ventas; este no es un sitio oficial de Power Solar.</p>
+        <button class="ia-profile" id="ia-settings-open" type="button" aria-haspopup="dialog" aria-controls="ia-settings"><span class="ia-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="ia-profile-text"><span class="ia-owner" id="ia-owner">Sesión temporal</span><small>Ajustes</small></span></button>
       </footer>
     </aside>
     <button class="ia-scrim" id="ia-scrim" type="button" aria-label="Cerrar el historial" hidden></button>
@@ -169,6 +169,62 @@
   </div>
   <!-- Orientación energética: herramienta determinista. La calcula el servidor con
        energy.py (aritmética honesta, nunca una cotización); el modelo no interviene. -->
+  <dialog class="ia-settings" id="ia-settings" aria-labelledby="ia-settings-title">
+    <div class="ia-settings-head">
+      <h2 id="ia-settings-title">Ajustes</h2>
+      <button class="ia-search-close ia-settings-close" id="ia-settings-close" type="button" aria-label="Cerrar ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="ia-settings-body">
+      <div class="ia-settings-tabs" id="ia-settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Secciones de ajustes">
+        <button class="ia-settings-tab" id="ia-tab-general" type="button" role="tab" aria-selected="true" aria-controls="ia-panel-general"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>General</button>
+        <button class="ia-settings-tab" id="ia-tab-data" type="button" role="tab" aria-selected="false" aria-controls="ia-panel-data" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Datos</button>
+        <button class="ia-settings-tab" id="ia-tab-about" type="button" role="tab" aria-selected="false" aria-controls="ia-panel-about" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Acerca de</button>
+      </div>
+      <section class="ia-settings-panel" id="ia-panel-general" role="tabpanel" aria-labelledby="ia-tab-general">
+        <div class="ia-settings-row">
+          <label for="ia-theme-choice">Tema</label>
+          <select class="ia-settings-select" id="ia-theme-choice">
+            <option value="system">Sistema</option>
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+          </select>
+        </div>
+        <p class="ia-settings-help">«Sistema» sigue el modo claro u oscuro de tu dispositivo. La preferencia se guarda solo en este navegador.</p>
+      </section>
+      <section class="ia-settings-panel" id="ia-panel-data" role="tabpanel" aria-labelledby="ia-tab-data" hidden>
+        <div class="ia-settings-row is-stacked">
+          <span class="ia-settings-label">Historial</span>
+          <p class="ia-settings-help" id="ia-settings-retention">Las conversaciones de visitantes se conservan siete días desde la última actividad.</p>
+        </div>
+        <div class="ia-settings-row">
+          <span class="ia-settings-label">Descargar la conversación abierta</span>
+          <span class="ia-settings-actions">
+            <button class="ia-settings-button" id="ia-settings-pdf" type="button">PDF</button>
+            <button class="ia-settings-button" id="ia-settings-txt" type="button">Texto</button>
+          </span>
+        </div>
+        <div class="ia-settings-row" id="ia-settings-clear-row">
+          <span class="ia-settings-label">Eliminar todas las conversaciones</span>
+          <span class="ia-settings-actions" id="ia-settings-clear-actions">
+            <button class="ia-settings-button is-danger" id="ia-settings-clear" type="button">Eliminar todas</button>
+          </span>
+        </div>
+        <p class="ia-settings-help">Esto borra tu historial de este chat. No es una baja ni una solicitud de privacidad: esas van por Citas y equipo.</p>
+        <p class="ia-settings-status" id="ia-settings-status" role="status"></p>
+      </section>
+      <section class="ia-settings-panel" id="ia-panel-about" role="tabpanel" aria-labelledby="ia-tab-about" hidden>
+        <div class="ia-settings-row is-stacked">
+          <span class="ia-settings-label">R.E.I.G.E.L.</span>
+          <p class="ia-settings-help">Un asistente que usa un modelo de lenguaje local y puede equivocarse: confirma los datos importantes con el equipo. No da precios, ahorros, garantías ni financiación. Team Caguas es un equipo de ventas; este no es un sitio oficial de Power Solar.</p>
+        </div>
+        <div class="ia-settings-row">
+          <span class="ia-settings-label">Citas, atención humana, bajas y privacidad</span>
+          <a class="ia-settings-button" href="/chat">Citas y equipo</a>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
   <dialog class="ia-search-dialog" id="ia-search-dialog" aria-label="Buscar conversaciones">
     <div class="ia-search-field">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>

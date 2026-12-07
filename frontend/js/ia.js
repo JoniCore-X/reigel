@@ -1608,7 +1608,154 @@
     }
   }
 
+  // --- Ajustes al estilo de un chat (6 dic 2026, a petición del titular) --------
+  // Ventana con pestañas a la izquierda: General (tema), Datos (historial, descargas
+  // y «Eliminar todas»), Acerca de (aviso y Citas y equipo). Se abre desde la fila
+  // de perfil del pie del menú lateral. El tema escribe la misma clave que theme.js;
+  // «Sistema» la borra y theme.js vuelve a seguir al dispositivo.
+  const settingsDialog = find('ia-settings');
+  const THEME_KEY = 'reigel-theme';
+
+  function storedTheme() {
+    try {
+      const value = localStorage.getItem(THEME_KEY);
+      return value === 'dark' || value === 'light' ? value : 'system';
+    } catch {
+      return 'system';
+    }
+  }
+
+  function chooseTheme(choice) {
+    const systemDark = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const theme = choice === 'system' ? (systemDark ? 'dark' : 'light') : choice;
+    try {
+      if (choice === 'system') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, choice);
+    } catch { /* Sin almacenamiento: vale para esta visita. */ }
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('.ui-theme-switch__checkbox').forEach(box => { box.checked = theme === 'dark'; });
+  }
+
+  function settingsTabs() {
+    return [...(find('ia-settings-tabs')?.querySelectorAll('[role="tab"]') || [])];
+  }
+
+  function showSettingsTab(tab, { focus = false } = {}) {
+    settingsTabs().forEach(other => {
+      const on = other === tab;
+      other.setAttribute('aria-selected', String(on));
+      other.tabIndex = on ? 0 : -1;
+      const panel = find(other.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+
+  // Flechas, Inicio y Fin entre pestañas; la pestaña enfocada se muestra.
+  function onSettingsTabKey(event) {
+    const tabs = settingsTabs();
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const moves = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    showSettingsTab(tabs[(moves[event.key] + tabs.length) % tabs.length], { focus: true });
+  }
+
+  function resetClearRow() {
+    const actions = find('ia-settings-clear-actions');
+    const clear = smallButton('Eliminar todas', 'ia-settings-button is-danger', confirmClearAll);
+    clear.id = 'ia-settings-clear';
+    clear.disabled = !state.conversations.length;
+    actions?.replaceChildren(clear);
+    const label = find('ia-settings-clear-row')?.querySelector('.ia-settings-label');
+    if (label) label.textContent = 'Eliminar todas las conversaciones';
+  }
+
+  function confirmClearAll() {
+    const count = state.conversations.length;
+    const label = find('ia-settings-clear-row')?.querySelector('.ia-settings-label');
+    if (label) {
+      label.textContent = count === 1
+        ? '¿Eliminar tu conversación? No se puede deshacer.'
+        : `¿Eliminar tus ${count} conversaciones? No se puede deshacer.`;
+    }
+    const yes = smallButton('Eliminar todas', 'ia-settings-button is-danger', clearAll);
+    const no = smallButton('Cancelar', 'ia-settings-button', () => {
+      resetClearRow();
+      find('ia-settings-clear')?.focus();
+    });
+    find('ia-settings-clear-actions')?.replaceChildren(no, yes);
+    no.focus();
+  }
+
+  async function clearAll() {
+    const status = find('ia-settings-status');
+    let result;
+    try {
+      result = await request('/api/ia/conversations', { method: 'DELETE' });
+      const data = await request('/api/ia/conversations');
+      state.conversations = Array.isArray(data.conversations) ? data.conversations : [];
+    } catch (error) {
+      resetClearRow();
+      if (status) status.textContent = error.message;
+      return;
+    }
+    if (!state.conversations.some(item => item.id === state.activeId)) {
+      nextView();
+      state.activeId = null;
+      state.messages = [];
+      renderMessages();
+    }
+    renderHistory();
+    resetClearRow();
+    if (status) {
+      status.textContent = result.kept
+        ? 'Se eliminaron tus conversaciones, salvo la que todavía está respondiendo.'
+        : 'Se eliminaron todas tus conversaciones.';
+    }
+    // Sin nada que borrar el botón queda desactivado y no recibe el foco.
+    const again = find('ia-settings-clear');
+    (again && !again.disabled ? again : find('ia-tab-data'))?.focus();
+  }
+
+  function openSettings() {
+    if (!settingsDialog?.showModal || settingsDialog.open) return;
+    const choice = find('ia-theme-choice');
+    if (choice) choice.value = storedTheme();
+    const retention = find('ia-settings-retention');
+    if (retention) retention.textContent = find('ia-retention')?.textContent || retention.textContent;
+    const nothing = !exportable().length || state.streaming;
+    ['ia-settings-pdf', 'ia-settings-txt'].forEach(id => { const button = find(id); if (button) button.disabled = nothing; });
+    const status = find('ia-settings-status');
+    if (status) status.textContent = '';
+    resetClearRow();
+    showSettingsTab(settingsTabs()[0]);
+    try { settingsDialog.showModal(); } catch { return; }
+    settingsTabs()[0]?.focus();
+  }
+
+  function closeSettings() {
+    if (settingsDialog?.open) settingsDialog.close();
+  }
+
+  function bindSettings() {
+    find('ia-settings-open')?.addEventListener('click', openSettings);
+    find('ia-settings-close')?.addEventListener('click', closeSettings);
+    settingsDialog?.addEventListener('click', event => {
+      if (event.target === settingsDialog) closeSettings();
+    });
+    settingsTabs().forEach(tab => {
+      tab.addEventListener('click', () => showSettingsTab(tab));
+      tab.addEventListener('keydown', onSettingsTabKey);
+    });
+    find('ia-theme-choice')?.addEventListener('change', event => chooseTheme(event.target.value));
+    find('ia-settings-txt')?.addEventListener('click', () => { closeSettings(); downloadText(); });
+    find('ia-settings-pdf')?.addEventListener('click', () => { closeSettings(); printConversation(); });
+  }
+
   function bindEvents() {
+    bindSettings();
     find('ia-new').addEventListener('click', newConversation);
     find('ia-search-open')?.addEventListener('click', openSearch);
     find('ia-search-close')?.addEventListener('click', closeSearch);

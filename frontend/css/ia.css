@@ -2585,3 +2585,287 @@ html.ps-booting body.ia-body .ps-loader.ps-failed {
     height: 44px;
   }
 }
+
+/* Ajustes al estilo de un chat (6 dic 2026, a petición del titular): ventana con
+   pestañas a la izquierda y filas «nombre a la izquierda, control a la derecha»
+   separadas por líneas finas. Se abre desde la fila de perfil del pie del menú
+   lateral. Colores de las variables `--sb-*` y `--search-*`, así sigue al tema. */
+:root .ia-body .ia-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--sb-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+:root .ia-body .ia-profile:hover {
+  background: var(--sb-hover);
+}
+
+:root .ia-body .ia-profile-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--sb-ink);
+  background: var(--sb-active);
+  border-radius: 50%;
+}
+
+:root .ia-body .ia-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:root .ia-body .ia-profile .ia-owner {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root .ia-body .ia-profile small {
+  font-size: 12px;
+  color: var(--sb-muted);
+}
+
+:root[data-theme] body.ia-body .ia-settings {
+  width: min(calc(100vw - 32px), 680px);
+  max-width: none;
+  height: min(calc(100dvh - 32px), 500px);
+  max-height: none;
+  padding: 0;
+  color: var(--sb-ink);
+  background: var(--search-bg);
+  border: 1px solid var(--sb-line);
+  border-radius: 18px;
+  box-shadow: var(--search-shadow);
+  overflow: hidden;
+}
+
+:root[data-theme] body.ia-body .ia-settings[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-theme] body.ia-body .ia-settings::backdrop {
+  background: rgba(7, 13, 24, .45);
+}
+
+:root[data-theme] body.ia-body .ia-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 14px 22px;
+  border-bottom: 1px solid var(--sb-line);
+}
+
+:root[data-theme] body.ia-body .ia-settings-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sb-ink);
+}
+
+:root[data-theme] body.ia-body .ia-settings-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 190px minmax(0, 1fr);
+  min-height: 0;
+}
+
+:root[data-theme] body.ia-body .ia-settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--sb-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-tab:hover {
+  background: var(--sb-hover);
+}
+
+:root[data-theme] body.ia-body .ia-settings-tab[aria-selected="true"] {
+  background: var(--sb-active);
+}
+
+:root[data-theme] body.ia-body .ia-settings-tab:focus-visible,
+:root[data-theme] body.ia-body .ia-settings-button:focus-visible,
+:root[data-theme] body.ia-body .ia-settings-select:focus-visible,
+:root[data-theme] body.ia-body .ia-profile:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-panel {
+  min-height: 0;
+  padding: 4px 22px 18px;
+  overflow-y: auto;
+}
+
+:root[data-theme] body.ia-body .ia-settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 56px;
+  padding: 10px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--sb-line);
+}
+
+:root[data-theme] body.ia-body .ia-settings-row.is-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-row label,
+:root[data-theme] body.ia-body .ia-settings-label {
+  font-weight: 500;
+  color: var(--sb-ink);
+}
+
+:root[data-theme] body.ia-body .ia-settings-help {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sb-muted);
+}
+
+:root[data-theme] body.ia-body .ia-settings-row.is-stacked .ia-settings-help {
+  margin: 0;
+}
+
+:root[data-theme] body.ia-body .ia-settings-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-select {
+  width: auto;
+  min-width: 140px;
+  min-height: 36px;
+  padding: 0 32px 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--sb-ink);
+  background-color: transparent;
+  border: 1px solid var(--sb-line);
+  border-radius: 10px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-select option {
+  color: var(--sb-ink);
+  background: var(--search-bg);
+}
+
+:root[data-theme] body.ia-body .ia-settings-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sb-ink);
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--sb-line);
+  border-radius: 999px;
+}
+
+:root[data-theme] body.ia-body .ia-settings-button:hover {
+  background: var(--sb-hover);
+}
+
+:root[data-theme] body.ia-body .ia-settings-button:disabled {
+  color: var(--sb-muted);
+  cursor: not-allowed;
+}
+
+:root[data-theme] body.ia-body .ia-settings-button.is-danger {
+  color: var(--sb-danger);
+  border-color: currentColor;
+}
+
+:root[data-theme] body.ia-body .ia-settings-button.is-danger:hover {
+  background: color-mix(in srgb, var(--sb-danger) 10%, transparent);
+}
+
+:root[data-theme] body.ia-body .ia-settings-button.is-danger:disabled {
+  color: var(--sb-muted);
+  border-color: var(--sb-line);
+}
+
+:root[data-theme] body.ia-body .ia-settings-status {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--sb-ink);
+}
+
+:root[data-theme] body.ia-body .ia-settings-status:empty {
+  display: none;
+}
+
+/* Móvil: pantalla completa y las pestañas en una fila arriba. */
+@media (max-width: 600px) {
+  :root[data-theme] body.ia-body .ia-settings {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+  }
+
+  :root[data-theme] body.ia-body .ia-settings-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  :root[data-theme] body.ia-body .ia-settings-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--sb-line);
+  }
+
+  :root[data-theme] body.ia-body .ia-settings-tab {
+    flex: none;
+    min-height: 44px;
+  }
+
+  :root[data-theme] body.ia-body .ia-settings-panel {
+    padding: 4px 16px 18px;
+  }
+
+  :root[data-theme] body.ia-body :is(.ia-settings-button, .ia-settings-select) {
+    min-height: 44px;
+  }
+}

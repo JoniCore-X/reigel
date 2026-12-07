@@ -749,6 +749,12 @@ def create_app(db_path=None, *, load_env=None):
         owner, _ = ia_owner(request)
         return {"conversations": app.state.ia.list(owner, q)}
 
+    @app.delete("/api/ia/conversations")
+    def ia_delete_all(request: Request):
+        app.state.limiter.check(request, "ia_manage", 60, 60)
+        owner, _ = ia_owner(request)
+        return app.state.ia.delete_all(owner)
+
     @app.patch("/api/ia/conversations/{conversation_id}")
     async def ia_rename(conversation_id: str, request: Request):
         app.state.limiter.check(request, "ia_manage", 60, 60)

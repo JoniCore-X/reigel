@@ -1181,3 +1181,61 @@ def test_search_opens_a_window_instead_of_filtering_the_sidebar(client):
     dialog = re.search(r'<dialog class="ia-search-dialog" id="ia-search-dialog".*?</dialog>', page, re.S).group(0)
     assert 'id="ia-search"' in dialog and 'id="ia-search-results"' in dialog
     assert 'role="status"' in dialog
+
+
+# --- Ajustes: «Eliminar todas las conversaciones», solo las del propio dueño ---
+
+def test_delete_all_removes_only_the_owners_conversations(client, configured, monkeypatch):
+    client.get("/api/ia/bootstrap")
+    first = conversation_with(client, monkeypatch, "Primera")
+    second = conversation_with(client, monkeypatch, "Segunda")
+    other = TestClient(client.app)
+    other.get("/api/ia/bootstrap")
+    mock_stream(monkeypatch, ["Ajena."])
+    foreign = other.post("/api/ia/conversations", json={}).json()["conversation"]["id"]
+    send(other, foreign, "Ajena")
+    response = client.delete("/api/ia/conversations")
+    assert response.status_code == 200 and response.json() == {"deleted": 2, "kept": 0}
+    assert client.get("/api/ia/conversations").json()["conversations"] == []
+    with client.app.state.store.connect() as db:
+        left = db.execute("SELECT count(*) FROM ai_messages WHERE conversation_id IN (?,?)", (first, second)).fetchone()[0]
+    assert left == 0
+    assert [item["id"] for item in other.get("/api/ia/conversations").json()["conversations"]] == [foreign]
+
+
+def test_delete_all_keeps_a_conversation_that_is_still_answering(client, configured, monkeypatch):
+    client.get("/api/ia/bootstrap")
+    done = conversation_with(client, monkeypatch, "Terminada")
+    live = conversation_with(client, monkeypatch, "En curso")
+    with client.app.state.store.connect() as db:
+        from reigel.core import stamp
+        db.execute(
+            "INSERT INTO ai_messages VALUES(?,?,?,?,?,?)",
+            ("live-stream-all", live, "assistant", "", "streaming", stamp()),
+        )
+    assert client.delete("/api/ia/conversations").json() == {"deleted": 1, "kept": 1}
+    assert [item["id"] for item in client.get("/api/ia/conversations").json()["conversations"]] == [live]
+    assert client.get(f"/api/ia/conversations/{done}").status_code == 404
+
+
+def test_cross_origin_delete_all_is_rejected(client, configured, monkeypatch):
+    client.get("/api/ia/bootstrap")
+    conversation_id = conversation_with(client, monkeypatch, "Hola")
+    response = client.delete("/api/ia/conversations", headers={"Origin": "https://ajeno.example"})
+    assert response.status_code in {400, 403}
+    assert client.get(f"/api/ia/conversations/{conversation_id}").status_code == 200
+
+
+def test_settings_window_has_its_sections_and_opens_from_the_sidebar(client):
+    import re
+
+    page = client.get("/ia").text
+    foot = re.search(r'<footer class="ia-sidebar-foot">.*?</footer>', page, re.S).group(0)
+    assert 'id="ia-settings-open"' in foot and 'id="ia-owner"' in foot
+    dialog = re.search(r'<dialog class="ia-settings" id="ia-settings".*?</dialog>', page, re.S).group(0)
+    assert dialog.count('role="tab"') == 3 and 'role="tablist"' in dialog
+    assert re.findall(r'<option value="(\w+)">', dialog) == ["system", "light", "dark"]
+    assert 'id="ia-settings-clear"' in dialog and 'role="status"' in dialog
+    # Borrar el historial no es una baja ni una solicitud de privacidad: lo dice y remite a /chat.
+    assert "No es una baja ni una solicitud de privacidad" in dialog and 'href="/chat"' in dialog
+    assert "no es un sitio oficial de Power Solar" in dialog
