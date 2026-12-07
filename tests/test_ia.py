@@ -1248,7 +1248,7 @@ def test_profile_menu_hides_team_only_items_from_visitors(client):
     foot = re.search(r'<footer class="ia-sidebar-foot">.*?</footer>', page, re.S).group(0)
     assert 'aria-haspopup="menu"' in foot and 'aria-controls="ia-profile-menu"' in foot
     menu = re.search(r'<div class="ia-profile-menu" id="ia-profile-menu" role="menu".*?</footer>', page, re.S).group(0)
-    assert re.findall(r'data-profile="(\w+)"', menu) == ["settings", "team", "about", "app", "logout"]
+    assert re.findall(r'data-profile="(\w+)"', menu) == ["settings", "app", "team", "about", "logout"]
     # El panel y el cierre de sesión solo existen para una cuenta del equipo: llegan ocultos.
     for action in ("app", "logout"):
         tag = re.search(rf'<[^>]*data-profile="{action}"[^>]*>', menu).group(0)
